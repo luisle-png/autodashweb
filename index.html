@@ -1,0 +1,2402 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoDash Web</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+body {
+    background: #041326;
+    color: #eaf4ff;
+}
+
+header {
+    height: 72px;
+    background: #0b1c33;
+    border-bottom: 1px solid #16436b;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+}
+
+.logo {
+    font-size: 28px;
+    font-weight: bold;
+}
+
+.logo span {
+    color: #159cff;
+}
+
+.conductor {
+    color: #b9d8ff;
+}
+
+.layout {
+    display: flex;
+    min-height: calc(100vh - 72px);
+}
+
+aside {
+    width: 240px;
+    background: #07172b;
+    padding: 24px 14px;
+    border-right: 1px solid #173d60;
+    flex-shrink: 0;
+}
+
+nav button {
+    display: block;
+    width: 100%;
+    padding: 17px 15px;
+    margin-bottom: 8px;
+    background: transparent;
+    color: #b8d4f8;
+    border: none;
+    border-radius: 10px;
+    text-align: left;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+nav button:hover,
+nav button.active {
+    background: #0756a1;
+    color: white;
+}
+
+main {
+    flex: 1;
+    min-width: 0;
+    padding: 22px;
+}
+
+.welcome {
+    background: linear-gradient(110deg, #0b2039, #07172b);
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+
+.welcome h1 {
+    font-size: 26px;
+    margin-bottom: 8px;
+}
+
+.welcome p {
+    color: #9bcaff;
+}
+
+.total {
+    border-left: 2px solid #149cff;
+    padding-left: 22px;
+}
+
+.total strong {
+    display: block;
+    font-size: 27px;
+    margin-top: 7px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.panel {
+    background: linear-gradient(145deg, #0b2038, #06172b);
+    border: 1px solid #16466d;
+    border-radius: 12px;
+    padding: 20px;
+    min-width: 0;
+}
+
+.panel h2 {
+    font-size: 21px;
+    margin-bottom: 22px;
+}
+
+.blue {
+    color: #27baff;
+}
+
+/* VELOCÍMETRO */
+
+.speed-container {
+    text-align: center;
+    padding: 5px 0;
+}
+
+.speedometer {
+    --speed-angle: -135deg;
+    width: 250px;
+    height: 250px;
+    max-width: 100%;
+    margin: 0 auto 15px;
+    border-radius: 50%;
+    position: relative;
+    display: grid;
+    place-items: center;
+    background: conic-gradient(
+        from 225deg,
+        #18caff 0deg,
+        #0875ff 180deg,
+        #243d61 180deg,
+        #243d61 270deg,
+        transparent 270deg
+    );
+}
+
+.speedometer::before {
+    content: "";
+    position: absolute;
+    inset: 13px;
+    border-radius: 50%;
+    background: #081a30;
+}
+
+.speedometer::after {
+    content: "";
+    position: absolute;
+    width: 8px;
+    height: 88px;
+    left: calc(50% - 4px);
+    top: 26px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #f3fbff 0%, #8acbff 100%);
+    box-shadow: 0 0 18px rgba(19, 199, 255, 0.7);
+    transform-origin: center calc(100% - 12px);
+    transform: rotate(var(--speed-angle));
+}
+
+.speed-inner {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    width: 125px;
+    height: 125px;
+    border: 1px solid #183c60;
+    background: #07162a;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.speed-inner strong {
+    font-size: 45px;
+}
+
+.speed-inner span {
+    color: #b8d9ff;
+}
+
+.speed-controls {
+    margin-top: 15px;
+}
+
+input[type="range"] {
+    width: 100%;
+    accent-color: #13baff;
+    cursor: pointer;
+}
+
+.speed-label {
+    color: #a9cfff;
+    margin-top: 10px;
+}
+
+/* CLIMA */
+
+.weather-main {
+    background: radial-gradient(circle at 88% 16%, #164b78, transparent 38%),
+        linear-gradient(135deg, #123457, #07172b 75%);
+    border: 1px solid #245780;
+    border-radius: 12px;
+    padding: 16px;
+}
+
+.weather-search {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.weather-search input {
+    flex: 1;
+    width: 100%;
+}
+
+.weather-current {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.weather-current-main {
+    min-width: 0;
+}
+
+.weather-location {
+    color: #b8d9ff;
+    overflow-wrap: anywhere;
+}
+
+.weather-icon {
+    width: 82px;
+    height: 82px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 5px 12px rgba(0, 0, 0, .28));
+}
+
+.weather-temp {
+    font-size: 46px;
+    font-weight: bold;
+    margin: 4px 0;
+}
+
+.weather-desc {
+    color: #b8d9ff;
+    text-transform: capitalize;
+}
+
+.weather-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    color: #d0e5ff;
+    margin-top: 16px;
+}
+
+.weather-bottom {
+    margin-top: 18px;
+    color: #9fcfff;
+    font-size: 13px;
+    min-height: 18px;
+}
+
+.forecast-title {
+    margin: 18px 0 10px;
+    font-size: 15px;
+}
+
+.hourly-forecast {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+}
+
+.forecast-item {
+    background: rgba(3, 17, 34, .6);
+    border: 1px solid rgba(119, 177, 225, .2);
+    border-radius: 9px;
+    padding: 8px 4px;
+    text-align: center;
+    min-width: 0;
+}
+
+.forecast-item time {
+    color: #b8d9ff;
+    font-size: 12px;
+}
+
+.forecast-item img {
+    display: block;
+    width: 42px;
+    height: 42px;
+    margin: 0 auto;
+}
+
+.forecast-item strong {
+    font-size: 14px;
+}
+
+.forecast-item p {
+    color: #a9cfff;
+    font-size: 11px;
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+}
+
+/* BATERÍA */
+
+.battery-form {
+    display: flex;
+    gap: 10px;
+    margin: 15px 0 30px;
+}
+
+input, select {
+    background: #07172b;
+    color: white;
+    border: 1px solid #38618b;
+    border-radius: 8px;
+    padding: 12px;
+    min-width: 0;
+}
+
+.battery-form input {
+    width: 100%;
+}
+
+button.action {
+    background: #087cf0;
+    border: none;
+    border-radius: 8px;
+    color: white;
+    padding: 12px 15px;
+    cursor: pointer;
+}
+
+button.action:hover {
+    background: #159dff;
+}
+
+.battery-icon {
+    height: 72px;
+    width: 190px;
+    max-width: 90%;
+    border: 4px solid #d8e9ff;
+    border-radius: 15px;
+    margin: 0 auto 22px;
+    padding: 5px;
+    position: relative;
+}
+
+.battery-icon::after {
+    content: "";
+    position: absolute;
+    width: 10px;
+    height: 30px;
+    background: #d8e9ff;
+    right: -12px;
+    top: 17px;
+    border-radius: 0 5px 5px 0;
+}
+
+.battery-fill {
+    height: 100%;
+    width: 75%;
+    border-radius: 7px;
+    background: linear-gradient(90deg, #4de6a0, #08cb78);
+    transition: width .3s;
+}
+
+.battery-percent {
+    font-size: 42px;
+    font-weight: bold;
+    text-align: center;
+}
+
+.battery-caption {
+    text-align: center;
+    color: #a9cefa;
+    margin-top: 8px;
+}
+
+/* HISTORIAL */
+
+.history-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(230px, 1fr);
+    gap: 20px;
+}
+
+.filters {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.filters select {
+    flex: 1;
+}
+
+.chart {
+    width: 100%;
+    height: 245px;
+    display: block;
+}
+
+.chart text {
+    fill: #c7e2ff;
+    font-size: 12px;
+}
+
+.chart .gridline {
+    stroke: #183956;
+    stroke-width: 1;
+}
+
+.summary-item {
+    padding: 17px 0;
+    border-bottom: 1px solid #19466b;
+}
+
+.summary-item:last-child {
+    border-bottom: none;
+}
+
+.summary-item span {
+    display: block;
+    color: #a9cfff;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.summary-item strong {
+    font-size: 23px;
+}
+
+.records {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+.records th,
+.records td {
+    padding: 12px 6px;
+    border-bottom: 1px solid #183653;
+    text-align: left;
+    font-size: 13px;
+}
+
+.records th {
+    color: #94caff;
+}
+
+.records td {
+    color: #d4e8ff;
+}
+
+.small-btn {
+    margin-top: 18px;
+    width: 100%;
+    background: #073c70;
+    color: white;
+    border: 1px solid #087ef0;
+    padding: 12px;
+    border-radius: 9px;
+    cursor: pointer;
+}
+
+.page {
+    display: none;
+}
+
+.page.active {
+    display: block;
+}
+
+.empty {
+    color: #a9cfff;
+    line-height: 1.8;
+}
+
+.navigation-header {
+    margin-bottom: 16px;
+}
+
+.navigation-header p {
+    color: #9bcaff;
+    margin-top: 8px;
+}
+
+.navigation-layout {
+    display: grid;
+    grid-template-columns: minmax(250px, 340px) minmax(0, 1fr);
+    gap: 16px;
+    align-items: stretch;
+}
+
+.navigation-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.navigation-controls h2 {
+    font-size: 19px;
+    margin-bottom: 10px;
+}
+
+.navigation-controls label {
+    display: block;
+    color: #b8d9ff;
+    margin-bottom: 8px;
+}
+
+.destination-form {
+    display: grid;
+    gap: 10px;
+}
+
+.destination-form input {
+    width: 100%;
+    min-height: 48px;
+    font-size: 16px;
+}
+
+.navigation-button {
+    min-height: 48px;
+    font-size: 16px;
+    font-weight: 700;
+    touch-action: manipulation;
+}
+
+.navigation-status {
+    min-height: 42px;
+    color: #a9cfff;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.coordinate-grid,
+.route-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.navigation-stat {
+    min-width: 0;
+    padding: 12px;
+    border-radius: 9px;
+    background: rgba(3, 17, 34, .6);
+    border: 1px solid rgba(119, 177, 225, .2);
+}
+
+.navigation-stat span {
+    display: block;
+    color: #9bcaff;
+    font-size: 13px;
+    margin-bottom: 5px;
+}
+
+.navigation-stat strong {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.navigation-map-panel {
+    padding: 10px;
+    min-height: 470px;
+}
+
+#navigationMap {
+    height: 100%;
+    min-height: 450px;
+    width: 100%;
+    border-radius: 8px;
+    background: #d7e4eb;
+    z-index: 0;
+}
+
+.leaflet-container {
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.leaflet-control-zoom a {
+    width: 44px !important;
+    height: 44px !important;
+    line-height: 44px !important;
+    font-size: 24px !important;
+}
+
+.navigation-mileage {
+    margin-top: 16px;
+}
+
+.voice-recorder {
+    margin-top: 16px;
+}
+
+.multimedia-header {
+    margin-bottom: 16px;
+}
+
+.multimedia-header p {
+    color: #9bcaff;
+    margin-top: 8px;
+    line-height: 1.6;
+}
+
+.multimedia-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.multimedia-panel h2 {
+    margin-bottom: 10px;
+}
+
+.media-description {
+    color: #9bcaff;
+    line-height: 1.5;
+    margin-bottom: 16px;
+}
+
+.media-file-input {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    margin-bottom: 14px;
+    color: #b8d9ff;
+    font-size: 15px;
+}
+
+.media-file-input::file-selector-button {
+    min-height: 46px;
+    margin-right: 10px;
+    padding: 0 14px;
+    border: 1px solid #1689dd;
+    border-radius: 8px;
+    background: #0756a1;
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.media-track-name {
+    min-height: 24px;
+    margin-bottom: 12px;
+    color: #eaf4ff;
+    overflow-wrap: anywhere;
+}
+
+.media-audio {
+    display: block;
+    width: 100%;
+    margin-bottom: 14px;
+}
+
+.media-control-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.media-button {
+    min-width: 88px;
+    min-height: 48px;
+    padding: 10px 16px;
+    border: 1px solid #1689dd;
+    border-radius: 9px;
+    background: #0756a1;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.media-button:hover:not(:disabled) {
+    background: #0870c9;
+}
+
+.media-button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.media-range-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    margin: 12px 0;
+    color: #b8d9ff;
+}
+
+.media-range-row input[type="range"] {
+    width: 100%;
+    min-height: 36px;
+    accent-color: #159cff;
+    touch-action: manipulation;
+}
+
+.media-time {
+    min-width: 94px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.media-status {
+    min-height: 24px;
+    margin-top: 12px;
+    color: #a9cfff;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.media-status.error {
+    color: #ffb4b4;
+}
+
+.media-video-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid #16466d;
+    border-radius: 10px;
+    background: #020912;
+}
+
+.media-video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #020912;
+}
+
+.media-video-lock {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-content: center;
+    gap: 8px;
+    padding: 20px;
+    background: rgba(3, 14, 28, .94);
+    color: #fff;
+    text-align: center;
+    line-height: 1.6;
+}
+
+.media-video-lock[hidden] {
+    display: none;
+}
+
+.media-video-lock strong {
+    color: #ffcf78;
+    font-size: 19px;
+}
+
+.speed-simulator {
+    margin-top: 16px;
+}
+
+.simulator-speed {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 8px 0;
+}
+
+.simulator-speed strong {
+    color: #27baff;
+    font-size: 30px;
+    font-variant-numeric: tabular-nums;
+}
+
+.simulator-note {
+    margin-top: 12px;
+    color: #a9cfff;
+    line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+    .multimedia-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 1100px) {
+    .cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .history-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .speedometer {
+        width: 210px;
+        height: 210px;
+    }
+
+    .navigation-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .navigation-controls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 720px) {
+    .layout {
+        display: block;
+    }
+
+    aside {
+        width: 100%;
+        padding: 10px;
+    }
+
+    nav {
+        display: flex;
+        gap: 5px;
+        overflow-x: auto;
+    }
+
+    nav button {
+        white-space: nowrap;
+        padding: 12px;
+        width: auto;
+        margin: 0;
+    }
+
+    main {
+        padding: 12px;
+    }
+
+    .cards {
+        grid-template-columns: 1fr;
+    }
+
+    .welcome {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .total {
+        border-left: none;
+        border-top: 1px solid #16466d;
+        padding: 12px 0 0;
+        width: 100%;
+    }
+
+    .logo {
+        font-size: 22px;
+    }
+
+    header {
+        padding: 0 15px;
+    }
+
+    .navigation-controls {
+        display: flex;
+    }
+
+    .navigation-map-panel {
+        min-height: 360px;
+    }
+
+    #navigationMap {
+        min-height: 340px;
+    }
+
+    .coordinate-grid,
+    .route-summary {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">🚘 AutoDash <span>Web</span></div>
+    <div class="conductor">👤 Conductor</div>
+</header>
+
+<div class="layout">
+
+<aside>
+    <nav>
+        <button class="active" onclick="mostrarPagina('dashboard', this)">🏠 Dashboard</button>
+        <button onclick="mostrarPagina('historial', this)">🕘 Historial</button>
+        <button onclick="mostrarPagina('rutas', this)">🧭 Navegación</button>
+        <button onclick="mostrarPagina('multimedia', this)">🎵 Multimedia</button>
+        <button onclick="mostrarPagina('configuracion', this)">⚙️ Configuración</button>
+    </nav>
+</aside>
+
+<main>
+
+<section id="dashboard" class="page active">
+    <div class="welcome">
+        <div>
+            <h1>¡Hola, Conductor!</h1>
+            <p>Aquí tienes un resumen del estado de tu vehículo.</p>
+        </div>
+        <div class="total">
+            <span>Kilometraje total</span>
+            <strong id="totalKm">20,000 km</strong>
+        </div>
+    </div>
+
+    <div class="cards">
+        <div class="panel">
+            <h2>◉ Velocímetro</h2>
+
+            <div class="speed-container">
+                <div class="speedometer" id="speedometer">
+                    <div class="speed-inner">
+                        <strong id="speedValue">20</strong>
+                        <span>km/h</span>
+                    </div>
+                </div>
+
+                <p class="speed-label">Velocidad actual</p>
+
+                <div class="speed-controls">
+                    <input type="range" id="speedRange" min="0" max="200" value="20" oninput="cambiarVelocidad(this.value)">
+                    <p class="speed-label"><span id="speedText">20 km/h</span></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>☁️ Clima</h2>
+
+            <div class="weather-search">
+                <input type="text" id="weatherCity" list="weatherCities"
+                       value="Alhuey,MX" aria-label="Ciudad para consultar el clima"
+                       placeholder="Escribe una ciudad">
+                <datalist id="weatherCities">
+                    <option value="Alhuey,MX"></option>
+                    <option value="Angostura,MX"></option>
+                    <option value="Guamuchil,MX"></option>
+                    <option value="Culiacan,MX"></option>
+                    <option value="Los Mochis,MX"></option>
+                    <option value="Mazatlan,MX"></option>
+                </datalist>
+            </div>
+
+            <div class="weather-main">
+                <div class="weather-current">
+                    <div class="weather-current-main">
+                        <div class="weather-location" id="weatherLocation">📍 Cargando clima...</div>
+                        <div class="weather-temp" id="temperature">--°C</div>
+                        <div class="weather-desc" id="description">Consultando condiciones...</div>
+                    </div>
+                    <img class="weather-icon" id="weatherIcon" alt="" hidden>
+                </div>
+
+                <div class="weather-details">
+                    <span>💧 Humedad: <span id="humidity">--</span>%</span>
+                    <span>🌬️ Viento: <span id="wind">--</span> km/h</span>
+                </div>
+
+                <h3 class="forecast-title">Próximas horas</h3>
+                <div class="hourly-forecast" id="hourlyForecast"
+                     aria-live="polite"></div>
+                <div class="weather-bottom" id="weatherStatus" role="status">
+                    El clima se puede conectar mediante una API.
+                </div>
+            </div>
+
+            <button class="small-btn" onclick="cargarClima()">Consultar clima</button>
+        </div>
+
+        <div class="panel">
+            <h2>▰ Batería</h2>
+
+            <p class="empty">Nivel de batería del vehículo</p>
+
+            <div class="battery-form">
+                <input type="number" id="batteryInput" min="0" max="100" value="75" aria-label="Nivel de batería">
+                <button class="action" onclick="guardarBateria()">Guardar</button>
+            </div>
+
+            <div class="battery-icon">
+                <div class="battery-fill" id="batteryFill"></div>
+            </div>
+
+            <div class="battery-percent" id="batteryPercent">75%</div>
+            <p class="battery-caption">Nivel de batería</p>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>▥ Historial de consumo</h2>
+
+        <div class="history-layout">
+            <div>
+                <div class="filters">
+                    <select id="periodo" onchange="dibujarGrafica()">
+                        <option value="7">Últimos 7 registros</option>
+                        <option value="5">Últimos 5 registros</option>
+                        <option value="3">Últimos 3 registros</option>
+                    </select>
+
+                    <select id="unidad" onchange="dibujarGrafica()">
+                        <option value="consumo">kWh/100 km</option>
+                        <option value="distancia">Kilómetros</option>
+                    </select>
+                </div>
+
+                <svg id="grafica" class="chart" viewBox="0 0 520 245" role="img" aria-label="Gráfica del historial de consumo"></svg>
+            </div>
+
+            <div class="panel">
+                <div class="summary-item">
+                    <span>⚡ Consumo promedio</span>
+                    <strong id="promedio">16.8</strong>
+                    <span>kWh/100 km</span>
+                </div>
+
+                <div class="summary-item">
+                    <span>⚡ Energía consumida estimada</span>
+                    <strong id="energia">23.5 kWh</strong>
+                </div>
+
+                <div class="summary-item">
+                    <span>🛣️ Kilometraje total</span>
+                    <strong id="kmResumen">20,000 km</strong>
+                </div>
+
+                <div class="summary-item">
+                    <span>🚙 Kilometraje del viaje</span>
+                    <strong id="kmViaje">20 km</strong>
+                </div>
+
+                <button class="action" style="width:100%; margin-top:15px" onclick="registrarConsumo()">+ Registrar consumo</button>
+            </div>
+        </div>
+
+        <div style="overflow-x:auto">
+            <table class="records">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Consumo (kWh/100 km)</th>
+                        <th>Distancia</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaRegistros"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<section id="historial" class="page">
+    <div class="panel">
+        <h1>🕘 Historial del vehículo</h1>
+        <p class="empty" style="margin-top:12px">Aquí puedes consultar los registros de consumo guardados localmente en tu navegador.</p>
+        <div id="historialCompleto"></div>
+    </div>
+</section>
+
+<section id="rutas" class="page">
+    <div class="navigation-header">
+        <h1>🧭 Navegación</h1>
+        <p>La ruta inicia en Alhuey, Angostura, Sinaloa. Comparte tu ubicación para verla en tiempo real.</p>
+    </div>
+
+    <div class="navigation-layout">
+        <div class="navigation-controls">
+            <div class="panel">
+                <h2>Destino</h2>
+                <form id="navigationForm" class="destination-form">
+                    <label for="destinationInput">Dirección o lugar</label>
+                    <input type="text" id="destinationInput" autocomplete="street-address"
+                           placeholder="Ej. Plaza de Alhuey, Angostura" required>
+                    <button class="action navigation-button" id="calculateRouteButton" type="submit">
+                        Calcular ruta
+                    </button>
+                </form>
+                <p id="navigationStatus" class="navigation-status" role="status" aria-live="polite">
+                    Permite el acceso a tu ubicación para iniciar la navegación.
+                </p>
+            </div>
+
+            <div class="panel">
+                <h2>Punto de inicio de la ruta</h2>
+                <p>Alhuey, Angostura, Sinaloa</p>
+                <div class="coordinate-grid">
+                    <div class="navigation-stat">
+                        <span>Latitud</span>
+                        <strong>25.377260</strong>
+                    </div>
+                    <div class="navigation-stat">
+                        <span>Longitud</span>
+                        <strong>-108.130580</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>Ubicación actual del dispositivo</h2>
+                <div class="coordinate-grid">
+                    <div class="navigation-stat">
+                        <span>Latitud</span>
+                        <strong id="locationLatitude">--</strong>
+                    </div>
+                    <div class="navigation-stat">
+                        <span>Longitud</span>
+                        <strong id="locationLongitude">--</strong>
+                    </div>
+                </div>
+                <button class="action navigation-button" id="centerLocationButton" type="button"
+                        style="width:100%; margin-top:12px">
+                    Centrar en mi ubicación
+                </button>
+            </div>
+
+            <div class="panel">
+                <h2>Resumen de ruta</h2>
+                <div class="route-summary">
+                    <div class="navigation-stat">
+                        <span>Distancia estimada</span>
+                        <strong id="routeDistance">--</strong>
+                    </div>
+                    <div class="navigation-stat">
+                        <span>Duración aproximada</span>
+                        <strong id="routeDuration">--</strong>
+                    </div>
+                    <div class="navigation-stat" style="grid-column:1 / -1">
+                        <span>Hora estimada de llegada</span>
+                        <strong id="routeArrival">--</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel navigation-map-panel">
+            <div id="navigationMap" role="application" aria-label="Mapa interactivo de navegación"></div>
+        </div>
+    </div>
+
+    <div class="panel navigation-mileage">
+        <h2>📍 Kilometraje del vehículo</h2>
+        <p class="empty" style="margin:12px 0">Kilometraje total registrado: <strong id="rutaKm">20,000 km</strong></p>
+
+        <label for="viajeInput">Kilómetros de un viaje realizado:</label>
+        <div class="battery-form">
+            <input type="number" id="viajeInput" min="0" value="20" aria-label="Kilómetros de un viaje">
+            <button class="action navigation-button" onclick="guardarViaje()">Guardar viaje</button>
+        </div>
+
+        <p id="rutaMensaje" class="empty"></p>
+    </div>
+</section>
+
+<section id="multimedia" class="page">
+    <div class="multimedia-header">
+        <h1>🎵 Multimedia (Infotainment)</h1>
+        <p>Reproduce archivos guardados y graba voz con el micrófono. El audio permanece en este dispositivo.</p>
+    </div>
+
+    <div class="multimedia-grid">
+        <section class="panel multimedia-panel" aria-labelledby="audioHeading">
+            <h2 id="audioHeading">♫ Reproductor de audio</h2>
+            <p class="media-description">El audio integrado en un video se reproduce automáticamente. Si cargas una pista aparte, se sincronizará al reproducir el video.</p>
+            <label for="audioFile" class="media-description">Archivo de audio</label>
+            <input class="media-file-input" type="file" id="audioFile" accept="audio/*">
+            <p class="media-track-name" id="audioFileName" aria-live="polite">Ningún archivo seleccionado</p>
+            <audio id="audioPlayer" class="media-audio" controls preload="metadata"
+                   aria-label="Reproductor de audio"></audio>
+            <div class="media-control-row">
+                <button class="media-button" id="audioPlayButton" type="button" disabled>Reproducir</button>
+                <button class="media-button" id="audioPauseButton" type="button" disabled>Pausar</button>
+                <button class="media-button" id="audioStopButton" type="button" disabled>Detener</button>
+            </div>
+            <label class="media-range-row" for="audioProgress">
+                <span>Progreso</span>
+                <span class="media-time" id="audioTime">0:00 / 0:00</span>
+            </label>
+            <input type="range" id="audioProgress" min="0" max="1000" value="0"
+                   aria-label="Progreso del audio" disabled>
+            <label class="media-range-row" for="audioVolume">
+                <span>Volumen</span>
+                <span id="audioVolumeValue">100%</span>
+            </label>
+            <input type="range" id="audioVolume" min="0" max="1" step="0.01" value="1"
+                   aria-label="Volumen del audio">
+            <p class="media-status" id="audioStatus" role="status" aria-live="polite">
+                Elige un archivo compatible para comenzar.
+            </p>
+        </section>
+
+        <section class="panel multimedia-panel" aria-labelledby="videoHeading">
+            <h2 id="videoHeading">▣ Reproductor de video</h2>
+            <p class="media-description">Selecciona un video local. Su audio integrado se reproduce automáticamente y cualquier pista aparte cargada se sincroniza al iniciar. La reproducción se bloquea con el simulador de velocidad.</p>
+            <label for="videoFile" class="media-description">Archivo de video</label>
+            <input class="media-file-input" type="file" id="videoFile" accept="video/*">
+            <p class="media-track-name" id="videoFileName" aria-live="polite">Ningún archivo seleccionado</p>
+            <div class="media-video-frame">
+                <video id="videoPlayer" class="media-video" controls preload="metadata"
+                       aria-label="Reproductor de video"></video>
+                <div class="media-video-lock" id="videoLockOverlay" hidden role="alert">
+                    <strong>Reproducción pausada por seguridad</strong>
+                    <span>Detén el vehículo a 1 km/h o menos para desbloquear el video.</span>
+                </div>
+            </div>
+            <div class="media-control-row" style="margin-top:14px">
+                <button class="media-button" id="videoPlayButton" type="button" disabled>Reproducir</button>
+                <button class="media-button" id="videoPauseButton" type="button" disabled>Pausar</button>
+                <button class="media-button" id="videoStopButton" type="button" disabled>Detener</button>
+            </div>
+            <p class="media-status" id="videoStatus" role="status" aria-live="polite">
+                Elige un archivo de video compatible para comenzar.
+            </p>
+        </section>
+    </div>
+
+    <section class="panel voice-recorder" aria-labelledby="voiceHeading">
+        <h2 id="voiceHeading">🎙️ Grabadora de voz en directo</h2>
+        <p class="media-description">Graba tu voz desde el micrófono y descarga el audio en formato MP3. El audio se queda en este dispositivo.</p>
+        <div class="media-control-row">
+            <button class="media-button" id="voiceRecordButton" type="button">Iniciar grabación</button>
+            <button class="media-button" id="voiceStopButton" type="button" disabled>Detener grabación</button>
+            <a class="media-button" id="voiceDownloadLink" hidden download="grabacion-de-voz.mp3">Descargar audio</a>
+        </div>
+        <audio id="voicePlayer" class="media-audio" controls preload="metadata"
+               aria-label="Reproducción de la grabación de voz"></audio>
+        <p class="media-status" id="voiceStatus" role="status" aria-live="polite">
+            Pulsa Iniciar grabación y permite el acceso al micrófono cuando el navegador lo solicite.
+        </p>
+    </section>
+
+    <section class="panel speed-simulator" aria-labelledby="simulatorHeading">
+        <h2 id="simulatorHeading">◉ Simulador de velocidad</h2>
+        <p class="media-description">Prueba manualmente cómo responde el bloqueo de video.</p>
+        <label for="multimediaSpeedRange">Velocidad simulada</label>
+        <div class="simulator-speed">
+            <strong id="multimediaSpeedValue">0</strong>
+            <span>km/h</span>
+        </div>
+        <input type="range" id="multimediaSpeedRange" min="0" max="120" step="1" value="0"
+               aria-label="Simular velocidad del vehículo">
+        <p class="media-status" id="videoSafetyStatus" role="status" aria-live="assertive">
+            Video desbloqueado. El simulador está detenido.
+        </p>
+        <p class="simulator-note">
+            Umbral de demostración: el video se pausa al superar 5 km/h y solo se desbloquea al bajar a 1 km/h o menos.
+            Este simulador manual no detecta el movimiento real y no es un sistema de seguridad; no uses la pantalla mientras conduces.
+        </p>
+    </section>
+</section>
+
+<section id="configuracion" class="page">
+    <div class="panel">
+        <h1>⚙️ Configuración</h1>
+
+        <p style="margin:20px 0 10px">Nombre del vehículo:</p>
+        <input type="text" id="nombreAuto" value="AutoDash" style="width:100%; margin-bottom:15px">
+
+        <button class="action" onclick="guardarConfiguracion()">Guardar configuración</button>
+
+        <p id="configMensaje" class="empty" style="margin-top:15px"></p>
+    </div>
+</section>
+
+</main>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"
+        integrity="sha384-xuasJXVcyv3hZq0eYpelEkBC8l4yufatZXDsKuyCU2rqfhDCb+ftuE/mSfZAteiK"
+        crossorigin="anonymous"></script>
+<script>
+const safeStorage = {
+    getItem(key) {
+        try {
+            return localStorage.getItem(key);
+        } catch (error) {
+            console.warn("No se pudo leer localStorage:", error);
+            return null;
+        }
+    },
+    setItem(key, value) {
+        try {
+            localStorage.setItem(key, String(value));
+            return true;
+        } catch (error) {
+            console.warn("No se pudo guardar localStorage:", error);
+            return false;
+        }
+    }
+};
+
+function mostrarPagina(id, boton) {
+    document.querySelectorAll(".page").forEach(p => {
+        p.classList.remove("active");
+    });
+
+    document.getElementById(id).classList.add("active");
+
+    document.querySelectorAll("nav button").forEach(b => {
+        b.classList.remove("active");
+    });
+
+    boton.classList.add("active");
+
+    if (id === "historial") mostrarHistorialCompleto();
+    if (id === "rutas") iniciarNavegacion();
+}
+
+const mediaSafety = {
+    lockThreshold: 5,
+    unlockThreshold: 1,
+    audioUrl: null,
+    videoUrl: null,
+    hasAudio: false,
+    hasVideo: false,
+    videoLocked: false
+};
+
+const voiceRecording = {
+    recorder: null,
+    stream: null,
+    chunks: [],
+    failed: false,
+    url: null
+};
+
+function setMediaStatus(elementId, message, isError) {
+    const status = document.getElementById(elementId);
+    status.textContent = message;
+    status.classList.toggle("error", Boolean(isError));
+}
+
+function formatMediaTime(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+    const totalSeconds = Math.floor(seconds);
+    const minutes = Math.floor(totalSeconds / 60);
+    const remainingSeconds = String(totalSeconds % 60).padStart(2, "0");
+    if (minutes < 60) return minutes + ":" + remainingSeconds;
+    return Math.floor(minutes / 60) + ":" + String(minutes % 60).padStart(2, "0") + ":" + remainingSeconds;
+}
+
+function updateAudioControls() {
+    const audio = document.getElementById("audioPlayer");
+    document.getElementById("audioPlayButton").disabled = !mediaSafety.hasAudio || !audio.paused;
+    document.getElementById("audioPauseButton").disabled = !mediaSafety.hasAudio || audio.paused;
+    document.getElementById("audioStopButton").disabled = !mediaSafety.hasAudio;
+
+    const progress = document.getElementById("audioProgress");
+    const hasDuration = Number.isFinite(audio.duration) && audio.duration > 0;
+    progress.disabled = !mediaSafety.hasAudio || !hasDuration;
+    if (hasDuration) {
+        progress.value = String(Math.round((audio.currentTime / audio.duration) * 1000));
+    } else {
+        progress.value = "0";
+    }
+    document.getElementById("audioTime").textContent =
+        formatMediaTime(audio.currentTime) + " / " + formatMediaTime(audio.duration);
+}
+
+function updateVideoControls() {
+    const video = document.getElementById("videoPlayer");
+    video.controls = !mediaSafety.videoLocked;
+    document.getElementById("videoLockOverlay").hidden = !mediaSafety.videoLocked;
+    document.getElementById("videoPlayButton").disabled =
+        !mediaSafety.hasVideo || mediaSafety.videoLocked || !video.paused;
+    document.getElementById("videoPauseButton").disabled = !mediaSafety.hasVideo || video.paused;
+    document.getElementById("videoStopButton").disabled = !mediaSafety.hasVideo;
+}
+
+function synchronizeAudioWithVideo(startAudio) {
+    if (!mediaSafety.hasAudio) return;
+
+    const audio = document.getElementById("audioPlayer");
+    const video = document.getElementById("videoPlayer");
+    const videoTime = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+    const audioTime = Number.isFinite(audio.duration)
+        ? Math.min(videoTime, audio.duration)
+        : videoTime;
+
+    if (Math.abs(audio.currentTime - audioTime) > 0.25) {
+        audio.currentTime = audioTime;
+    }
+    audio.playbackRate = video.playbackRate;
+
+    if (startAudio && !mediaSafety.videoLocked && !video.paused) {
+        playMedia(audio, "audio");
+    }
+}
+
+function loadMediaFile(input, player, mediaType) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    if (file.size === 0) {
+        const previousUrl = mediaSafety[mediaType + "Url"];
+        player.pause();
+        player.removeAttribute("src");
+        player.load();
+        if (previousUrl) URL.revokeObjectURL(previousUrl);
+        mediaSafety[mediaType + "Url"] = null;
+        mediaSafety[mediaType === "audio" ? "hasAudio" : "hasVideo"] = false;
+        document.getElementById(mediaType + "FileName").textContent = "Ningún archivo seleccionado";
+        if (mediaType === "audio") {
+            updateAudioControls();
+            if (!video.paused && !mediaSafety.videoLocked) {
+                synchronizeAudioWithVideo(true);
+            }
+        } else {
+            updateVideoControls();
+        }
+        setMediaStatus(mediaType + "Status", "El archivo está vacío y no se puede reproducir.", true);
+        input.value = "";
+        return;
+    }
+
+    const previousUrl = mediaSafety[mediaType + "Url"];
+    player.pause();
+    player.removeAttribute("src");
+    player.load();
+    if (previousUrl) URL.revokeObjectURL(previousUrl);
+
+    const objectUrl = URL.createObjectURL(file);
+    mediaSafety[mediaType + "Url"] = objectUrl;
+    mediaSafety[mediaType === "audio" ? "hasAudio" : "hasVideo"] = true;
+    player.src = objectUrl;
+    player.load();
+    document.getElementById(mediaType + "FileName").textContent = file.name;
+    setMediaStatus(mediaType + "Status", "Archivo cargado. Pulsa Reproducir para comenzar.", false);
+
+    if (mediaType === "audio") {
+        updateAudioControls();
+    } else {
+        updateVideoControls();
+        if (mediaSafety.videoLocked) {
+            setMediaStatus("videoStatus", "Archivo cargado, pero la reproducción está bloqueada por la velocidad simulada.", false);
+        }
+    }
+}
+
+function reportMediaError(player, mediaType) {
+    if (!player.error) return;
+    const messages = {
+        1: "La reproducción se interrumpió antes de terminar.",
+        2: "No se pudo leer el archivo seleccionado.",
+        3: "El archivo está dañado o no se pudo decodificar.",
+        4: "El formato o códec de este archivo no es compatible con el navegador."
+    };
+    const message = messages[player.error.code] || "Ocurrió un error al reproducir el archivo.";
+    setMediaStatus(mediaType + "Status", message, true);
+}
+
+function playMedia(player, mediaType) {
+    const playback = player.play();
+    if (playback && typeof playback.catch === "function") {
+        playback.catch(error => {
+            setMediaStatus(mediaType + "Status", error instanceof Error
+                ? "No se pudo iniciar la reproducción: " + error.message
+                : "No se pudo iniciar la reproducción. Comprueba el formato del archivo.", true);
+        });
+    }
+}
+
+function updateMultimediaSpeed() {
+    const speed = Number(document.getElementById("multimediaSpeedRange").value);
+    document.getElementById("multimediaSpeedValue").textContent = String(speed);
+
+    if (!mediaSafety.videoLocked && speed > mediaSafety.lockThreshold) {
+        mediaSafety.videoLocked = true;
+        const video = document.getElementById("videoPlayer");
+        video.pause();
+        updateVideoControls();
+        setMediaStatus("videoSafetyStatus",
+            "Video bloqueado: velocidad superior a " + mediaSafety.lockThreshold + " km/h. Detén el vehículo para desbloquearlo.", true);
+        setMediaStatus("videoStatus", mediaSafety.hasVideo
+            ? "La reproducción de video se pausó por el simulador de velocidad."
+            : "La reproducción de video quedará bloqueada hasta que el vehículo esté detenido.", false);
+        return;
+    }
+
+    if (mediaSafety.videoLocked && speed <= mediaSafety.unlockThreshold) {
+        mediaSafety.videoLocked = false;
+        updateVideoControls();
+        setMediaStatus("videoSafetyStatus",
+            "Video desbloqueado: velocidad de " + mediaSafety.unlockThreshold + " km/h o menos.", false);
+        return;
+    }
+
+    if (mediaSafety.videoLocked) {
+        setMediaStatus("videoSafetyStatus",
+            "Video bloqueado. La velocidad debe bajar a " + mediaSafety.unlockThreshold + " km/h o menos para desbloquearlo.", true);
+    } else {
+        setMediaStatus("videoSafetyStatus", "Video desbloqueado. El simulador está por debajo del umbral.", false);
+    }
+}
+
+function stopVoiceStream() {
+    if (voiceRecording.stream) {
+        voiceRecording.stream.getTracks().forEach(track => track.stop());
+        voiceRecording.stream = null;
+    }
+}
+
+function getVoiceRecordingError(error) {
+    const messages = {
+        NotAllowedError: "No se concedió permiso para usar el micrófono.",
+        NotFoundError: "No se encontró un micrófono en este dispositivo.",
+        NotReadableError: "El micrófono no está disponible. Comprueba si otra aplicación lo está usando.",
+        OverconstrainedError: "El micrófono no puede cumplir los requisitos de grabación.",
+        SecurityError: "El navegador bloqueó el acceso al micrófono por motivos de seguridad."
+    };
+    return messages[error.name] || "No se pudo acceder al micrófono: " + error.message;
+}
+
+async function encodeVoiceRecordingAsMp3(blob) {
+    if (typeof lamejs === "undefined" || typeof lamejs.Mp3Encoder !== "function") {
+        throw new Error("No se pudo cargar el codificador MP3. Comprueba tu conexión e inténtalo de nuevo.");
+    }
+
+    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextConstructor) {
+        throw new Error("Este navegador no permite convertir la grabación a MP3.");
+    }
+
+    const audioContext = new AudioContextConstructor();
+    try {
+        const audioBuffer = await audioContext.decodeAudioData(await blob.arrayBuffer());
+        const channelCount = Math.min(audioBuffer.numberOfChannels, 2);
+        const encoder = new lamejs.Mp3Encoder(channelCount, audioBuffer.sampleRate, 128);
+        const leftSamples = audioBuffer.getChannelData(0);
+        const rightSamples = channelCount > 1 ? audioBuffer.getChannelData(1) : null;
+        const mp3Chunks = [];
+        const chunkSize = 1152;
+
+        for (let offset = 0; offset < audioBuffer.length; offset += chunkSize) {
+            const end = Math.min(offset + chunkSize, audioBuffer.length);
+            const leftPcm = new Int16Array(end - offset);
+            const rightPcm = rightSamples ? new Int16Array(end - offset) : null;
+            for (let index = offset; index < end; index++) {
+                const leftSample = Math.max(-1, Math.min(1, leftSamples[index]));
+                leftPcm[index - offset] = leftSample < 0 ? leftSample * 32768 : leftSample * 32767;
+                if (rightSamples) {
+                    const rightSample = Math.max(-1, Math.min(1, rightSamples[index]));
+                    rightPcm[index - offset] = rightSample < 0 ? rightSample * 32768 : rightSample * 32767;
+                }
+            }
+            const encodedChunk = rightPcm
+                ? encoder.encodeBuffer(leftPcm, rightPcm)
+                : encoder.encodeBuffer(leftPcm);
+            if (encodedChunk.length > 0) mp3Chunks.push(encodedChunk);
+        }
+
+        const finalChunk = encoder.flush();
+        if (finalChunk.length > 0) mp3Chunks.push(finalChunk);
+        return new Blob(mp3Chunks, {type: "audio/mpeg"});
+    } finally {
+        await audioContext.close();
+    }
+}
+
+async function startVoiceRecording() {
+    const startButton = document.getElementById("voiceRecordButton");
+    const stopButton = document.getElementById("voiceStopButton");
+
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function" ||
+        typeof MediaRecorder === "undefined") {
+        setMediaStatus("voiceStatus",
+            "Este navegador no permite grabar audio. Usa una versión actualizada en una conexión segura (HTTPS o localhost).",
+            true);
+        return;
+    }
+
+    startButton.disabled = true;
+    setMediaStatus("voiceStatus", "Solicitando permiso para usar el micrófono...", false);
+
+    try {
+        voiceRecording.stream = await navigator.mediaDevices.getUserMedia({audio: true});
+        const supportedTypes = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
+        const mimeType = supportedTypes.find(type => MediaRecorder.isTypeSupported(type));
+        voiceRecording.recorder = mimeType
+            ? new MediaRecorder(voiceRecording.stream, {mimeType})
+            : new MediaRecorder(voiceRecording.stream);
+        const recorder = voiceRecording.recorder;
+        voiceRecording.chunks = [];
+        voiceRecording.failed = false;
+
+        recorder.addEventListener("dataavailable", event => {
+            if (voiceRecording.recorder === recorder && event.data.size > 0) {
+                voiceRecording.chunks.push(event.data);
+            }
+        });
+        recorder.addEventListener("error", () => {
+            if (voiceRecording.recorder !== recorder) return;
+            voiceRecording.failed = true;
+            stopVoiceStream();
+            startButton.disabled = false;
+            stopButton.disabled = true;
+            setMediaStatus("voiceStatus", "Ocurrió un error durante la grabación. Inténtalo de nuevo.", true);
+        });
+        recorder.addEventListener("stop", async () => {
+            if (voiceRecording.recorder !== recorder) return;
+            const recordingFailed = voiceRecording.failed;
+            const recordedBlob = new Blob(voiceRecording.chunks, {
+                type: recorder.mimeType || "audio/webm"
+            });
+            stopVoiceStream();
+            voiceRecording.recorder = null;
+            voiceRecording.chunks = [];
+            voiceRecording.failed = false;
+            stopButton.disabled = true;
+
+            if (recordingFailed) return;
+            if (recordedBlob.size === 0) {
+                startButton.disabled = false;
+                setMediaStatus("voiceStatus", "No se capturó audio. Comprueba el micrófono e inténtalo de nuevo.", true);
+                return;
+            }
+
+            setMediaStatus("voiceStatus", "Convirtiendo la grabación a MP3...", false);
+            try {
+                const mp3Blob = await encodeVoiceRecordingAsMp3(recordedBlob);
+                if (mp3Blob.size === 0) {
+                    throw new Error("El archivo MP3 generado está vacío.");
+                }
+
+                if (voiceRecording.url) URL.revokeObjectURL(voiceRecording.url);
+                voiceRecording.url = URL.createObjectURL(mp3Blob);
+                document.getElementById("voicePlayer").src = voiceRecording.url;
+                const downloadLink = document.getElementById("voiceDownloadLink");
+                downloadLink.href = voiceRecording.url;
+                downloadLink.download = "grabacion-de-voz.mp3";
+                downloadLink.hidden = false;
+                setMediaStatus("voiceStatus", "Grabación lista en formato MP3. Puedes escucharla o descargarla.", false);
+            } catch (error) {
+                setMediaStatus("voiceStatus",
+                    "No se pudo convertir la grabación a MP3. " + error.message, true);
+            } finally {
+                startButton.disabled = false;
+            }
+        });
+
+        recorder.start();
+        stopButton.disabled = false;
+        setMediaStatus("voiceStatus", "Grabando ahora. Habla cerca del micrófono y pulsa Detener grabación al terminar.", false);
+    } catch (error) {
+        stopVoiceStream();
+        voiceRecording.recorder = null;
+        startButton.disabled = false;
+        stopButton.disabled = true;
+        setMediaStatus("voiceStatus", getVoiceRecordingError(error), true);
+    }
+}
+
+function initializeMultimedia() {
+    const audio = document.getElementById("audioPlayer");
+    const video = document.getElementById("videoPlayer");
+
+    document.getElementById("audioFile").addEventListener("change", event => {
+        loadMediaFile(event.currentTarget, audio, "audio");
+    });
+    document.getElementById("videoFile").addEventListener("change", event => {
+        loadMediaFile(event.currentTarget, video, "video");
+    });
+    document.getElementById("audioPlayButton").addEventListener("click", () => playMedia(audio, "audio"));
+    document.getElementById("audioPauseButton").addEventListener("click", () => audio.pause());
+    document.getElementById("audioStopButton").addEventListener("click", () => {
+        audio.pause();
+        audio.currentTime = 0;
+    });
+    document.getElementById("audioProgress").addEventListener("input", event => {
+        if (Number.isFinite(audio.duration)) {
+            audio.currentTime = (Number(event.currentTarget.value) / 1000) * audio.duration;
+        }
+    });
+    document.getElementById("audioVolume").addEventListener("input", event => {
+        audio.volume = Number(event.currentTarget.value);
+        document.getElementById("audioVolumeValue").textContent =
+            Math.round(audio.volume * 100) + "%";
+    });
+
+    ["play", "pause", "ended", "loadedmetadata", "timeupdate", "durationchange"].forEach(eventName => {
+        audio.addEventListener(eventName, updateAudioControls);
+    });
+    audio.addEventListener("play", () => setMediaStatus("audioStatus", "Reproduciendo audio.", false));
+    audio.addEventListener("ended", () => setMediaStatus("audioStatus", "Reproducción finalizada.", false));
+    audio.addEventListener("error", () => reportMediaError(audio, "audio"));
+
+    document.getElementById("videoPlayButton").addEventListener("click", () => {
+        if (!mediaSafety.videoLocked) playMedia(video, "video");
+    });
+    document.getElementById("videoPauseButton").addEventListener("click", () => video.pause());
+    document.getElementById("videoStopButton").addEventListener("click", () => {
+        video.pause();
+        video.currentTime = 0;
+        if (mediaSafety.hasAudio) {
+            audio.pause();
+            audio.currentTime = 0;
+        }
+    });
+    video.addEventListener("play", () => {
+        if (mediaSafety.videoLocked) {
+            video.pause();
+            return;
+        }
+        synchronizeAudioWithVideo(true);
+        setMediaStatus("videoStatus", "Reproduciendo video.", false);
+        updateVideoControls();
+    });
+    ["timeupdate", "seeking", "seeked", "ratechange"].forEach(eventName => {
+        video.addEventListener(eventName, () => synchronizeAudioWithVideo(false));
+    });
+    ["pause", "ended", "loadedmetadata"].forEach(eventName => {
+        video.addEventListener(eventName, updateVideoControls);
+    });
+    video.addEventListener("pause", () => {
+        if (mediaSafety.hasAudio) audio.pause();
+        if (!mediaSafety.videoLocked && mediaSafety.hasVideo) {
+            setMediaStatus("videoStatus", "Video en pausa.", false);
+        }
+    });
+    video.addEventListener("ended", () => {
+        if (mediaSafety.hasAudio) audio.pause();
+        setMediaStatus("videoStatus", "Reproducción finalizada.", false);
+    });
+    video.addEventListener("error", () => reportMediaError(video, "video"));
+    document.getElementById("multimediaSpeedRange").addEventListener("input", updateMultimediaSpeed);
+    document.getElementById("voiceRecordButton").addEventListener("click", startVoiceRecording);
+    document.getElementById("voiceStopButton").addEventListener("click", () => {
+        if (voiceRecording.recorder && voiceRecording.recorder.state === "recording") {
+            voiceRecording.recorder.stop();
+            setMediaStatus("voiceStatus", "Finalizando la grabación...", false);
+        }
+    });
+
+    updateAudioControls();
+    updateVideoControls();
+    updateMultimediaSpeed();
+    window.addEventListener("beforeunload", () => {
+        if (mediaSafety.audioUrl) URL.revokeObjectURL(mediaSafety.audioUrl);
+        if (mediaSafety.videoUrl) URL.revokeObjectURL(mediaSafety.videoUrl);
+        stopVoiceStream();
+        if (voiceRecording.url) URL.revokeObjectURL(voiceRecording.url);
+    });
+}
+
+let navigationMap = null;
+let routeOriginMarker = null;
+let locationMarker = null;
+let locationAccuracy = null;
+let routeLayer = null;
+let currentPosition = null;
+let locationWatchId = null;
+let routeRequestId = 0;
+const routeOrigin = {latitude: 25.3772602, longitude: -108.1305801};
+
+function setNavigationStatus(message) {
+    document.getElementById("navigationStatus").textContent = message;
+}
+
+function iniciarNavegacion() {
+    if (typeof L === "undefined") {
+        setNavigationStatus("No se pudo cargar Leaflet. Revisa tu conexión e inténtalo de nuevo.");
+        return;
+    }
+
+    if (!navigationMap) {
+        navigationMap = L.map("navigationMap", {zoomControl: true})
+            .setView([routeOrigin.latitude, routeOrigin.longitude], 13);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        }).addTo(navigationMap);
+        routeOriginMarker = L.circleMarker([routeOrigin.latitude, routeOrigin.longitude], {
+            radius: 9,
+            color: "#ffffff",
+            weight: 3,
+            fillColor: "#20b26b",
+            fillOpacity: 1
+        }).addTo(navigationMap).bindPopup("Inicio de ruta: Alhuey, Angostura, Sinaloa");
+    }
+
+    window.setTimeout(() => navigationMap.invalidateSize(), 0);
+
+    if (!navigator.geolocation) {
+        setNavigationStatus("Este navegador no ofrece geolocalización. No es posible obtener tu ubicación.");
+        return;
+    }
+
+    if (!window.isSecureContext) {
+        setNavigationStatus("La ubicación requiere HTTPS o localhost. Abre AutoDash desde una conexión segura.");
+        return;
+    }
+
+    if (locationWatchId !== null) return;
+
+    setNavigationStatus("La ruta inicia en Alhuey. Solicitando permiso para mostrar la ubicación de este dispositivo...");
+    try {
+        locationWatchId = navigator.geolocation.watchPosition(
+            actualizarUbicacion,
+            manejarErrorUbicacion,
+            {enableHighAccuracy: true, maximumAge: 5000, timeout: 15000}
+        );
+    } catch (error) {
+        setNavigationStatus(error instanceof Error
+            ? "No se pudo iniciar la geolocalización: " + error.message
+            : "No se pudo iniciar la geolocalización del dispositivo.");
+    }
+}
+
+function actualizarUbicacion(position) {
+    currentPosition = {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        accuracy: position.coords.accuracy
+    };
+
+    document.getElementById("locationLatitude").textContent = currentPosition.latitude.toFixed(6);
+    document.getElementById("locationLongitude").textContent = currentPosition.longitude.toFixed(6);
+
+    const point = [currentPosition.latitude, currentPosition.longitude];
+    if (!locationMarker) {
+        locationMarker = L.circleMarker(point, {
+            radius: 9,
+            color: "#ffffff",
+            weight: 3,
+            fillColor: "#087cf0",
+            fillOpacity: 1
+        }).addTo(navigationMap);
+        locationAccuracy = L.circle(point, {
+            radius: currentPosition.accuracy,
+            color: "#087cf0",
+            weight: 1,
+            fillColor: "#159cff",
+            fillOpacity: 0.12
+        }).addTo(navigationMap);
+    } else {
+        locationMarker.setLatLng(point);
+        locationAccuracy.setLatLng(point).setRadius(currentPosition.accuracy);
+    }
+
+    locationMarker.bindPopup(
+        "Tu ubicación actual (precisión aproximada: " + Math.round(currentPosition.accuracy) + " m)"
+    );
+    setNavigationStatus(
+        "Ubicación del dispositivo actualizada (precisión aproximada: " +
+        Math.round(currentPosition.accuracy) +
+        " m). La ruta inicia en Alhuey. Escribe un destino para calcularla."
+    );
+}
+
+function manejarErrorUbicacion(error) {
+    const mensajes = {
+        1: "No se concedió el permiso de ubicación. Actívalo en la configuración del navegador para ver tu ubicación. La ruta puede iniciar en Alhuey.",
+        2: "La ubicación del dispositivo no está disponible. Comprueba el GPS o la conexión. La ruta puede iniciar en Alhuey.",
+        3: "La solicitud de ubicación tardó demasiado. Comprueba la señal. La ruta puede iniciar en Alhuey."
+    };
+    if (locationWatchId !== null) {
+        navigator.geolocation.clearWatch(locationWatchId);
+        locationWatchId = null;
+    }
+    setNavigationStatus(mensajes[error.code] ||
+        "Ocurrió un error al obtener la ubicación del dispositivo. La ruta puede iniciar en Alhuey.");
+}
+
+document.getElementById("centerLocationButton").addEventListener("click", () => {
+    if (!currentPosition) {
+        setNavigationStatus("Aún no tenemos la ubicación del dispositivo. Permite el acceso o vuelve a intentar desde Navegación.");
+        return;
+    }
+    navigationMap.setView([currentPosition.latitude, currentPosition.longitude], 16);
+    locationMarker.openPopup();
+});
+
+document.getElementById("navigationForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const destination = document.getElementById("destinationInput").value.trim();
+    if (!destination) {
+        setNavigationStatus("Escribe un destino para calcular la ruta.");
+        return;
+    }
+    const requestId = ++routeRequestId;
+    const origin = routeOrigin;
+    const button = document.getElementById("calculateRouteButton");
+    button.disabled = true;
+    setNavigationStatus("Buscando el destino y calculando la ruta...");
+
+    try {
+        // Nominatim convierte el texto del destino en coordenadas; OSRM calcula la ruta real.
+        const geocodeUrl = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=es&q=" +
+            encodeURIComponent(destination);
+        const geocodeResponse = await fetch(geocodeUrl, {headers: {Accept: "application/json"}});
+        if (!geocodeResponse.ok) {
+            throw new Error("No se pudo buscar el destino (HTTP " + geocodeResponse.status + ").");
+        }
+        const results = await geocodeResponse.json();
+        if (requestId !== routeRequestId) return;
+        if (!results.length) {
+            throw new Error("No encontramos ese destino. Prueba con una dirección o lugar más específico.");
+        }
+
+        const target = results[0];
+        const routeUrl = "https://router.project-osrm.org/route/v1/driving/" +
+            origin.longitude + "," + origin.latitude + ";" +
+            Number(target.lon) + "," + Number(target.lat) +
+            "?overview=full&geometries=geojson&steps=false";
+        const routeResponse = await fetch(routeUrl);
+        if (!routeResponse.ok) {
+            throw new Error("El servicio de rutas respondió con HTTP " + routeResponse.status + ".");
+        }
+        const routeData = await routeResponse.json();
+        if (requestId !== routeRequestId) return;
+        if (routeData.code !== "Ok" || !routeData.routes || !routeData.routes.length) {
+            throw new Error("No se encontró una ruta en automóvil para ese destino.");
+        }
+
+        const route = routeData.routes[0];
+        if (routeLayer) navigationMap.removeLayer(routeLayer);
+        routeLayer = L.geoJSON(route.geometry, {
+            style: {color: "#13baff", weight: 6, opacity: 0.9}
+        }).addTo(navigationMap);
+        navigationMap.fitBounds(routeLayer.getBounds(), {padding: [28, 28]});
+
+        const minutes = Math.round(route.duration / 60);
+        const arrival = new Date(Date.now() + route.duration * 1000);
+        document.getElementById("routeDistance").textContent =
+            route.distance >= 1000
+                ? (route.distance / 1000).toFixed(1) + " km"
+                : Math.round(route.distance) + " m";
+        document.getElementById("routeDuration").textContent = minutosRuta(minutes);
+        document.getElementById("routeArrival").textContent = arrival.toLocaleTimeString("es-MX", {
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+        setNavigationStatus("Ruta desde Alhuey hacia " + target.display_name + ". Puedes cambiar el destino y calcular otra.");
+    } catch (error) {
+        if (requestId !== routeRequestId) return;
+        setNavigationStatus(error instanceof Error
+            ? error.message
+            : "No se pudo calcular la ruta. Revisa tu conexión e inténtalo de nuevo.");
+    } finally {
+        if (requestId === routeRequestId) button.disabled = false;
+    }
+});
+
+function minutosRuta(minutes) {
+    if (minutes < 60) return minutes + " min";
+    const hours = Math.floor(minutes / 60);
+    const remainingMinutes = minutes % 60;
+    return remainingMinutes ? hours + " h " + remainingMinutes + " min" : hours + " h";
+}
+
+function cambiarVelocidad(valor) {
+    const velocidad = Number(valor);
+    document.getElementById("speedValue").textContent = velocidad;
+    document.getElementById("speedText").textContent = velocidad + " km/h";
+
+    const grados = -135 + (velocidad / 200) * 270;
+    document.getElementById("speedometer").style.setProperty("--speed-angle", grados + "deg");
+}
+
+function guardarBateria() {
+    const input = document.getElementById("batteryInput");
+    const valor = Number(input.value);
+
+    if (input.value.trim() === "" || !Number.isFinite(valor) || valor < 0 || valor > 100) {
+        alert("Ingresa un nivel de batería entre 0 y 100.");
+        return;
+    }
+
+    const nivel = Math.round(valor);
+    input.value = nivel;
+    safeStorage.setItem("autodashBateria", nivel);
+    actualizarBateria(nivel);
+}
+
+function actualizarBateria(nivel) {
+    document.getElementById("batteryPercent").textContent = nivel + "%";
+    document.getElementById("batteryFill").style.width = nivel + "%";
+}
+
+const bateriaGuardada = safeStorage.getItem("autodashBateria");
+if (bateriaGuardada !== null) {
+    document.getElementById("batteryInput").value = bateriaGuardada;
+    actualizarBateria(Number(bateriaGuardada));
+}
+
+const registrosIniciales = [
+    {fecha:"20/09/2026", consumo:16.8, distancia:20},
+    {fecha:"19/09/2026", consumo:18.2, distancia:18},
+    {fecha:"18/09/2026", consumo:14.6, distancia:22},
+    {fecha:"17/09/2026", consumo:17.3, distancia:20},
+    {fecha:"16/09/2026", consumo:15.7, distancia:19},
+    {fecha:"15/09/2026", consumo:19.5, distancia:21},
+    {fecha:"14/09/2026", consumo:16.8, distancia:20}
+];
+
+function obtenerRegistros() {
+    try {
+        const datos = JSON.parse(safeStorage.getItem("autodashRegistros"));
+        if (Array.isArray(datos)) {
+            return datos.filter(r =>
+                r &&
+                typeof r.fecha === "string" &&
+                Number.isFinite(r.consumo) &&
+                Number.isFinite(r.distancia) &&
+                r.consumo >= 0 &&
+                r.distancia >= 0
+            );
+        }
+    } catch (error) {
+        console.warn("No se pudieron leer los registros guardados.");
+    }
+
+    safeStorage.setItem("autodashRegistros", JSON.stringify(registrosIniciales));
+    return [...registrosIniciales];
+}
+
+let registros = obtenerRegistros();
+
+function guardarRegistros() {
+    safeStorage.setItem("autodashRegistros", JSON.stringify(registros));
+}
+
+function calcularPromedio() {
+    if (registros.length === 0) return 0;
+    return registros.reduce((s, r) => s + r.consumo, 0) / registros.length;
+}
+
+function actualizarResumen() {
+    const promedio = calcularPromedio();
+    document.getElementById("promedio").textContent = promedio.toFixed(1);
+
+    const energia = registros.reduce((s, r) => s + r.consumo * r.distancia / 100, 0);
+    document.getElementById("energia").textContent = energia.toFixed(1) + " kWh";
+
+    document.getElementById("kmViaje").textContent = (registros.length ? registros[0].distancia : 20) + " km";
+}
+
+function dibujarGrafica() {
+    const cantidad = Number(document.getElementById("periodo").value);
+    const unidad = document.getElementById("unidad").value;
+    const datos = registros.slice(0, cantidad).reverse();
+    const svg = document.getElementById("grafica");
+
+    if (!datos.length) {
+        svg.innerHTML = '<text x="20" y="100">Sin registros disponibles</text>';
+        return;
+    }
+
+    const valores = datos.map(r => unidad === "consumo" ? r.consumo : r.distancia);
+
+    const maximo = Math.max(10, ...valores) * 1.2;
+    const xInicio = 45;
+    const xFin = 505;
+    const yInicio = 20;
+    const yFin = 200;
+
+    let contenido = "";
+
+    for (let i = 0; i <= 4; i++) {
+        const y = yInicio + (yFin - yInicio) * i / 4;
+        const numero = maximo * (1 - i / 4);
+        contenido += `
+            <line class="gridline" x1="${xInicio}" y1="${y}" x2="${xFin}" y2="${y}"/>
+            <text x="4" y="${y + 4}">${numero.toFixed(0)}</text>
+        `;
+    }
+
+    const puntos = datos.map((r, i) => {
+        const x = datos.length === 1
+            ? (xInicio + xFin) / 2
+            : xInicio + i * (xFin - xInicio) / (datos.length - 1);
+
+        const y = yFin - (valores[i] / maximo) * (yFin - yInicio);
+        return {x, y, fecha: r.fecha.slice(0, 5)};
+    });
+
+    const polilinea = puntos.map(p => `${p.x},${p.y}`).join(" ");
+
+    contenido += `
+        <polyline points="${polilinea}" fill="none"
+            stroke="#13c7ff" stroke-width="3"
+            stroke-linecap="round" stroke-linejoin="round"/>
+    `;
+
+    puntos.forEach(p => {
+        contenido += `
+            <circle cx="${p.x}" cy="${p.y}" r="4" fill="#13c7ff"/>
+            <text x="${p.x}" y="225" text-anchor="middle">${p.fecha}</text>
+        `;
+    });
+
+    svg.innerHTML = contenido;
+    actualizarTabla();
+    actualizarResumen();
+}
+
+function actualizarTabla() {
+    const tbody = document.getElementById("tablaRegistros");
+
+    if (!registros.length) {
+        tbody.innerHTML = '<tr><td colspan="3">Todavía no hay registros.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = registros.slice(0, 7).map(r => `
+        <tr>
+            <td>${escaparHTML(r.fecha)}</td>
+            <td>${r.consumo.toFixed(1)}</td>
+            <td>${r.distancia.toFixed(1)} km</td>
+        </tr>
+    `).join("");
+}
+
+function registrarConsumo() {
+    const consumoTexto = prompt("Ingresa el consumo en kWh por cada 100 km:");
+    if (consumoTexto === null) return;
+
+    const consumo = Number(consumoTexto);
+    if (consumoTexto.trim() === "" || !Number.isFinite(consumo) || consumo < 0) {
+        alert("Ingresa un consumo válido.");
+        return;
+    }
+
+    const distanciaTexto = prompt("Ingresa la distancia recorrida en km:");
+    if (distanciaTexto === null) return;
+
+    const distancia = Number(distanciaTexto);
+    if (distanciaTexto.trim() === "" || !Number.isFinite(distancia) || distancia < 0) {
+        alert("Ingresa una distancia válida.");
+        return;
+    }
+
+    const fecha = new Date().toLocaleDateString("es-MX");
+    registros.unshift({
+        fecha,
+        consumo: Math.round(consumo * 10) / 10,
+        distancia: Math.round(distancia * 10) / 10
+    });
+
+    guardarRegistros();
+    dibujarGrafica();
+    alert("Registro de consumo guardado correctamente.");
+}
+
+function mostrarHistorialCompleto() {
+    const contenedor = document.getElementById("historialCompleto");
+
+    if (!registros.length) {
+        contenedor.innerHTML = '<p class="empty">Todavía no hay registros.</p>';
+        return;
+    }
+
+    contenedor.innerHTML = `
+        <table class="records">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Consumo</th>
+                    <th>Distancia</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${registros.map(r => `
+                    <tr>
+                        <td>${escaparHTML(r.fecha)}</td>
+                        <td>${r.consumo.toFixed(1)} kWh/100 km</td>
+                        <td>${r.distancia.toFixed(1)} km</td>
+                    </tr>
+                `).join("")}
+            </tbody>
+        </table>
+    `;
+}
+
+function obtenerKilometraje() {
+    const guardado = Number(safeStorage.getItem("autodashKm"));
+    return Number.isFinite(guardado) && guardado >= 0 ? guardado : 20000;
+}
+
+let kilometraje = obtenerKilometraje();
+
+function actualizarKilometraje() {
+    const formato = kilometraje.toLocaleString("en-US") + " km";
+    document.getElementById("totalKm").textContent = formato;
+    document.getElementById("kmResumen").textContent = formato;
+    document.getElementById("rutaKm").textContent = formato;
+}
+
+function guardarViaje() {
+    const input = document.getElementById("viajeInput");
+    const distancia = Number(input.value);
+
+    if (input.value.trim() === "" || !Number.isFinite(distancia) || distancia <= 0) {
+        alert("Ingresa una distancia mayor que cero.");
+        return;
+    }
+
+    kilometraje += distancia;
+    safeStorage.setItem("autodashKm", kilometraje);
+
+    document.getElementById("rutaMensaje").textContent = "Viaje guardado: " + distancia + " km.";
+    actualizarKilometraje();
+}
+
+async function cargarClima() {
+    const clave = "a9be86f3be7e010b36e99775077e0926";
+    const ciudadInput = document.getElementById("weatherCity");
+    const ciudad = ciudadInput.value.trim();
+    const estado = document.getElementById("weatherStatus");
+    const pronostico = document.getElementById("hourlyForecast");
+
+    if (!ciudad) {
+        estado.textContent = "Escribe o selecciona una ciudad.";
+        ciudadInput.focus();
+        return;
+    }
+
+    estado.textContent = "Consultando el clima...";
+    pronostico.replaceChildren();
+
+    if (!clave) {
+        document.getElementById("weatherLocation").textContent = "📍 " + ciudad;
+        document.getElementById("temperature").textContent = "--°C";
+        document.getElementById("description").textContent = "Agrega tu API key para ver el clima real.";
+        document.getElementById("humidity").textContent = "--";
+        document.getElementById("wind").textContent = "--";
+        document.getElementById("weatherIcon").hidden = true;
+        estado.textContent = "Para consultar datos reales, agrega tu API key de OpenWeather y usa la ciudad de Alhuey.";
+        return;
+    }
+
+    try {
+        const parametros = "?q=" + encodeURIComponent(ciudad) +
+            "&units=metric&lang=es&appid=" + encodeURIComponent(clave);
+        const respuestaActual = await fetch(
+            "https://api.openweathermap.org/data/2.5/weather" + parametros
+        );
+
+        if (!respuestaActual.ok) {
+            if (respuestaActual.status === 404) {
+                throw new Error("No encontramos esa ciudad. Prueba con otra.");
+            }
+            if (respuestaActual.status === 401) {
+                throw new Error("La API key fue rechazada por OpenWeather.");
+            }
+            throw new Error("No se pudo consultar el clima (HTTP " + respuestaActual.status + ").");
+        }
+
+        const datos = await respuestaActual.json();
+        document.getElementById("weatherLocation").textContent = "📍 " + datos.name;
+        document.getElementById("temperature").textContent = Math.round(datos.main.temp) + "°C";
+        document.getElementById("description").textContent = datos.weather[0].description;
+        document.getElementById("humidity").textContent = datos.main.humidity;
+        document.getElementById("wind").textContent = (datos.wind.speed * 3.6).toFixed(1);
+        const iconoActual = document.getElementById("weatherIcon");
+        iconoActual.src = "https://openweathermap.org/img/wn/" +
+            encodeURIComponent(datos.weather[0].icon) + "@2x.png";
+        iconoActual.alt = datos.weather[0].description;
+        iconoActual.hidden = false;
+        safeStorage.setItem("autodashCiudadClima", ciudad);
+
+        const respuestaPronostico = await fetch(
+            "https://api.openweathermap.org/data/2.5/forecast" + parametros
+        );
+        if (!respuestaPronostico.ok) {
+            pronostico.innerHTML = '<p class="empty">No se pudo cargar el pronóstico por horas.</p>';
+            estado.textContent = "Clima actual actualizado; no se pudo cargar el pronóstico (HTTP " +
+                respuestaPronostico.status + ").";
+            return;
+        }
+
+        const datosPronostico = await respuestaPronostico.json();
+        const ahora = Date.now();
+        const proximasHoras = datosPronostico.list
+            .filter(item => item.dt * 1000 > ahora)
+            .slice(0, 4);
+
+        proximasHoras.forEach(item => {
+            const tarjeta = document.createElement("article");
+            tarjeta.className = "forecast-item";
+
+            const hora = document.createElement("time");
+            hora.dateTime = new Date(item.dt * 1000).toISOString();
+            hora.textContent = new Date(item.dt * 1000).toLocaleTimeString("es-MX", {
+                hour: "2-digit",
+                minute: "2-digit"
+            });
+
+            const icono = document.createElement("img");
+            icono.src = "https://openweathermap.org/img/wn/" +
+                encodeURIComponent(item.weather[0].icon) + ".png";
+            icono.alt = item.weather[0].description;
+            icono.loading = "lazy";
+
+            const temperatura = document.createElement("strong");
+            temperatura.textContent = Math.round(item.main.temp) + "°";
+
+            const descripcion = document.createElement("p");
+            descripcion.textContent = item.weather[0].description;
+
+            tarjeta.append(hora, icono, temperatura, descripcion);
+            pronostico.append(tarjeta);
+        });
+
+        estado.textContent = "Clima y pronóstico actualizados correctamente.";
+    } catch (error) {
+        estado.textContent = error instanceof Error
+            ? error.message
+            : "No se pudo consultar el clima. Revisa tu conexión.";
+    }
+}
+
+function guardarConfiguracion() {
+    const nombre = document.getElementById("nombreAuto").value.trim();
+
+    if (!nombre) {
+        alert("Escribe el nombre del vehículo.");
+        return;
+    }
+
+    safeStorage.setItem("autodashNombre", nombre);
+    document.getElementById("configMensaje").textContent = "Configuración guardada: " + nombre;
+}
+
+function escaparHTML(texto) {
+    return String(texto).replace(/[&<>"']/g, caracter => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[caracter]);
+}
+
+const nombreGuardado = safeStorage.getItem("autodashNombre");
+if (nombreGuardado) {
+    document.getElementById("nombreAuto").value = nombreGuardado;
+}
+
+const ciudadClimaGuardada = safeStorage.getItem("autodashCiudadClima");
+if (ciudadClimaGuardada) {
+    document.getElementById("weatherCity").value = ciudadClimaGuardada;
+}
+
+actualizarKilometraje();
+dibujarGrafica();
+cargarClima();
+initializeMultimedia();
+</script>
+
+</body>
+</html>
