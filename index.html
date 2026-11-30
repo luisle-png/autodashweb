@@ -102,6 +102,21 @@ main {
     color: #9bcaff;
 }
 
+.device-location {
+    flex: 1;
+    min-width: 0;
+    color: #b8d9ff;
+}
+
+.device-location strong {
+    display: block;
+    margin-top: 7px;
+    color: #27baff;
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
 .total {
     border-left: 2px solid #149cff;
     padding-left: 22px;
@@ -222,6 +237,74 @@ input[type="range"] {
 .speed-label {
     color: #a9cfff;
     margin-top: 10px;
+}
+
+.speed-limit-note {
+    margin-top: 12px;
+    color: #b8d9ff;
+}
+
+#speedGpsStatus:empty {
+    display: none;
+}
+
+.speed-alert {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px solid #ff6b6b;
+    border-radius: 8px;
+    background: rgba(130, 20, 30, .25);
+    color: #ffd1d1;
+    font-weight: bold;
+    line-height: 1.4;
+}
+
+.voice-module {
+    margin-bottom: 18px;
+}
+
+.voice-module h2 {
+    margin-bottom: 12px;
+}
+
+.voice-settings {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) repeat(2, minmax(140px, 1fr));
+    align-items: end;
+    gap: 18px;
+}
+
+.voice-toggle {
+    width: 100%;
+}
+
+.voice-control label {
+    display: block;
+    margin-bottom: 8px;
+    color: #b8d9ff;
+}
+
+.voice-control output {
+    color: #27baff;
+    font-weight: bold;
+}
+
+.voice-status,
+.voice-instruction {
+    margin-top: 12px;
+    color: #a9cfff;
+    line-height: 1.5;
+}
+
+.voice-status.error {
+    color: #ff9a9a;
+}
+
+@media (max-width: 720px) {
+    .voice-settings {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
 }
 
 /* CLIMA */
@@ -411,6 +494,45 @@ button.action:hover {
     text-align: center;
     color: #a9cefa;
     margin-top: 8px;
+}
+
+.battery-estimates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.battery-estimate {
+    padding: 12px;
+    border-radius: 9px;
+    background: rgba(3, 17, 34, .6);
+    border: 1px solid rgba(119, 177, 225, .2);
+    text-align: center;
+}
+
+.battery-estimate span {
+    display: block;
+    color: #9bcaff;
+    font-size: 12px;
+    margin-bottom: 5px;
+}
+
+.battery-estimate strong {
+    font-size: 15px;
+}
+
+.battery-tracking-button {
+    width: 100%;
+    margin-top: 14px;
+}
+
+.battery-tracking-note {
+    margin-top: 10px;
+    color: #a9cefa;
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: center;
 }
 
 /* HISTORIAL */
@@ -948,6 +1070,10 @@ button.action:hover {
             <h1>¡Hola, Conductor!</h1>
             <p>Aquí tienes un resumen del estado de tu vehículo.</p>
         </div>
+        <div class="device-location">
+            <span>Ubicación actual</span>
+            <strong id="deviceLocationText">Esperando ubicación GPS...</strong>
+        </div>
         <div class="total">
             <span>Kilometraje total</span>
             <strong id="totalKm">20,000 km</strong>
@@ -961,7 +1087,7 @@ button.action:hover {
             <div class="speed-container">
                 <div class="speedometer" id="speedometer">
                     <div class="speed-inner">
-                        <strong id="speedValue">20</strong>
+                        <strong id="speedValue">--</strong>
                         <span>km/h</span>
                     </div>
                 </div>
@@ -969,8 +1095,14 @@ button.action:hover {
                 <p class="speed-label">Velocidad actual</p>
 
                 <div class="speed-controls">
-                    <input type="range" id="speedRange" min="0" max="200" value="20" oninput="cambiarVelocidad(this.value)">
-                    <p class="speed-label"><span id="speedText">20 km/h</span></p>
+                    <p class="speed-label"><span id="speedText">Esperando GPS</span></p>
+                    <p class="speed-limit-note">Límite de velocidad: <strong>30 km/h</strong></p>
+                    <p class="speed-label" id="speedGpsStatus" role="status" aria-live="polite">
+                        Iniciando medición GPS automáticamente. Permite el acceso a la ubicación.
+                    </p>
+                    <p id="speedAlert" class="speed-alert" role="alert" hidden>
+                        ⚠ Velocidad superior al límite de 30 km/h.
+                    </p>
                 </div>
             </div>
         </div>
@@ -1024,8 +1156,8 @@ button.action:hover {
             <p class="empty">Nivel de batería del vehículo</p>
 
             <div class="battery-form">
-                <input type="number" id="batteryInput" min="0" max="100" value="75" aria-label="Nivel de batería">
-                <button class="action" onclick="guardarBateria()">Guardar</button>
+                <input type="number" id="batteryInput" min="0" max="100" step="0.1" value="75" aria-label="Nivel de batería">
+                <button class="action" id="batterySaveButton" onclick="guardarBateria()">Guardar carga</button>
             </div>
 
             <div class="battery-icon">
@@ -1034,6 +1166,28 @@ button.action:hover {
 
             <div class="battery-percent" id="batteryPercent">75%</div>
             <p class="battery-caption">Nivel de batería</p>
+            <div class="battery-estimates">
+                <div class="battery-estimate">
+                    <span>Autonomía estimada</span>
+                    <strong id="batteryRange">268 km</strong>
+                </div>
+                <div class="battery-estimate">
+                    <span>Recorrido desde la carga</span>
+                    <strong id="batteryTrackedDistance">0.0 km</strong>
+                </div>
+                <div class="battery-estimate">
+                    <span>Tiempo de ruta</span>
+                    <strong id="batteryRouteTime">--</strong>
+                </div>
+                <div class="battery-estimate">
+                    <span>Batería necesaria</span>
+                    <strong id="batteryRouteNeed">--</strong>
+                </div>
+            </div>
+            <button class="action battery-tracking-button" id="batteryTrackingButton"
+                    type="button" onclick="alternarSeguimientoBateria()">Iniciar descarga por GPS</button>
+            <p id="batteryRouteStatus" class="battery-caption">La batería bajará según los kilómetros registrados por el GPS.</p>
+            <p class="battery-tracking-note">Estimación basada en 60 kWh y 16.8 kWh/100 km. Mantén esta página abierta y permite el GPS durante el viaje.</p>
         </div>
     </div>
 
@@ -1061,26 +1215,27 @@ button.action:hover {
             <div class="panel">
                 <div class="summary-item">
                     <span>⚡ Consumo promedio</span>
-                    <strong id="promedio">16.8</strong>
+                    <strong id="promedio">0.0</strong>
                     <span>kWh/100 km</span>
                 </div>
 
                 <div class="summary-item">
                     <span>⚡ Energía consumida estimada</span>
-                    <strong id="energia">23.5 kWh</strong>
+                    <strong id="energia">0.0 kWh</strong>
                 </div>
 
                 <div class="summary-item">
                     <span>🛣️ Kilometraje total</span>
-                    <strong id="kmResumen">20,000 km</strong>
+                    <strong id="kmResumen">0 km</strong>
                 </div>
 
                 <div class="summary-item">
                     <span>🚙 Kilometraje del viaje</span>
-                    <strong id="kmViaje">20 km</strong>
+                    <strong id="kmViaje">0 km</strong>
                 </div>
 
                 <button class="action" style="width:100%; margin-top:15px" onclick="registrarConsumo()">+ Registrar consumo</button>
+                <button class="action" style="width:100%; margin-top:10px" onclick="reiniciarConsumo()">Reiniciar consumo a cero</button>
             </div>
         </div>
 
@@ -1304,6 +1459,29 @@ button.action:hover {
 
         <p style="margin:20px 0 10px">Nombre del vehículo:</p>
         <input type="text" id="nombreAuto" value="AutoDash" style="width:100%; margin-bottom:15px">
+
+        <section class="voice-module" aria-labelledby="textToSpeechHeading">
+            <h2 id="textToSpeechHeading">🔊 Texto a Voz</h2>
+            <p class="media-description">Configura los avisos hablados de velocidad y navegación.</p>
+            <div class="voice-settings">
+                <button class="action voice-toggle" id="voiceToggleButton" type="button"
+                        aria-pressed="false" onclick="alternarVoz()">Activar voz</button>
+                <div class="voice-control">
+                    <label for="voiceVolume">Volumen: <output id="voiceVolumeValue">80%</output></label>
+                    <input type="range" id="voiceVolume" min="0" max="100" value="80"
+                           oninput="actualizarControlVoz('volume', this.value)">
+                </div>
+                <div class="voice-control">
+                    <label for="voiceRate">Velocidad de voz: <output id="voiceRateValue">100%</output></label>
+                    <input type="range" id="voiceRate" min="70" max="150" step="5" value="100"
+                           oninput="actualizarControlVoz('rate', this.value)">
+                </div>
+            </div>
+            <p id="voiceStatus" class="voice-status" role="status" aria-live="polite">
+                Voz desactivada. Actívala para recibir alertas de velocidad e indicaciones.
+            </p>
+            <p id="voiceInstruction" class="voice-instruction">Próxima indicación: calcula una ruta para comenzar.</p>
+        </section>
 
         <button class="action" onclick="guardarConfiguracion()">Guardar configuración</button>
 
@@ -1787,6 +1965,9 @@ function initializeMultimedia() {
     window.addEventListener("beforeunload", () => {
         if (mediaSafety.audioUrl) URL.revokeObjectURL(mediaSafety.audioUrl);
         if (mediaSafety.videoUrl) URL.revokeObjectURL(mediaSafety.videoUrl);
+        if (speedWatchId !== null && navigator.geolocation) {
+            navigator.geolocation.clearWatch(speedWatchId);
+        }
         stopVoiceStream();
         if (voiceRecording.url) URL.revokeObjectURL(voiceRecording.url);
     });
@@ -1800,6 +1981,21 @@ let routeLayer = null;
 let currentPosition = null;
 let locationWatchId = null;
 let routeRequestId = 0;
+let activeDestination = null;
+let routeDistanceMeters = null;
+let routeDurationSeconds = null;
+let routeUpdateTimer = null;
+let speedWatchId = null;
+let lastSpeedPosition = null;
+const capacidadBateriaKwh = 60;
+const consumoBateriaKwhPor100Km = 16.8;
+const bateriaSeguimiento = {
+    active: false,
+    started: false,
+    initialPercent: 75,
+    distanceKm: 0,
+    lastPosition: null
+};
 const routeOrigin = {latitude: 25.3772602, longitude: -108.1305801};
 
 function setNavigationStatus(message) {
@@ -1813,8 +2009,12 @@ function iniciarNavegacion() {
     }
 
     if (!navigationMap) {
+        const mapCenter = currentPosition || routeOrigin;
         navigationMap = L.map("navigationMap", {zoomControl: true})
-            .setView([routeOrigin.latitude, routeOrigin.longitude], 13);
+            .setView(
+                [mapCenter.latitude, mapCenter.longitude],
+                currentPosition ? 15 : 13
+            );
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
             maxZoom: 19,
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -1826,6 +2026,7 @@ function iniciarNavegacion() {
             fillColor: "#20b26b",
             fillOpacity: 1
         }).addTo(navigationMap).bindPopup("Inicio de ruta: Alhuey, Angostura, Sinaloa");
+        if (currentPosition) actualizarUbicacionEnInterfaz(currentPosition);
     }
 
     window.setTimeout(() => navigationMap.invalidateSize(), 0);
@@ -1863,10 +2064,42 @@ function actualizarUbicacion(position) {
         accuracy: position.coords.accuracy
     };
 
-    document.getElementById("locationLatitude").textContent = currentPosition.latitude.toFixed(6);
-    document.getElementById("locationLongitude").textContent = currentPosition.longitude.toFixed(6);
+    actualizarUbicacionEnInterfaz(currentPosition);
+    actualizarDistanciaBateria(currentPosition, position.timestamp);
 
-    const point = [currentPosition.latitude, currentPosition.longitude];
+    if (navigationMap && typeof L !== "undefined") {
+        setNavigationStatus(
+            "Ubicación del dispositivo actualizada (precisión aproximada: " +
+            Math.round(currentPosition.accuracy) +
+            " m). " + (activeDestination
+                ? "La ruta se está actualizando desde tu posición actual."
+                : "Escribe un destino para calcular la ruta.")
+        );
+    }
+
+    if (activeDestination) {
+        window.clearTimeout(routeUpdateTimer);
+        routeUpdateTimer = window.setTimeout(() => actualizarRutaDesdeGPS(), 3000);
+    }
+}
+
+function actualizarUbicacionEnInterfaz(location) {
+    const latitude = location.latitude;
+    const longitude = location.longitude;
+    const accuracy = location.accuracy;
+    const hasAccuracy = Number.isFinite(accuracy) && accuracy >= 0;
+    const precision = hasAccuracy
+        ? " (precisión ±" + Math.round(accuracy) + " m)"
+        : "";
+
+    document.getElementById("deviceLocationText").textContent =
+        latitude.toFixed(6) + ", " + longitude.toFixed(6) + precision;
+    document.getElementById("locationLatitude").textContent = latitude.toFixed(6);
+    document.getElementById("locationLongitude").textContent = longitude.toFixed(6);
+
+    if (!navigationMap || typeof L === "undefined") return;
+
+    const point = [latitude, longitude];
     if (!locationMarker) {
         locationMarker = L.circleMarker(point, {
             radius: 9,
@@ -1875,26 +2108,29 @@ function actualizarUbicacion(position) {
             fillColor: "#087cf0",
             fillOpacity: 1
         }).addTo(navigationMap);
-        locationAccuracy = L.circle(point, {
-            radius: currentPosition.accuracy,
-            color: "#087cf0",
-            weight: 1,
-            fillColor: "#159cff",
-            fillOpacity: 0.12
-        }).addTo(navigationMap);
     } else {
         locationMarker.setLatLng(point);
-        locationAccuracy.setLatLng(point).setRadius(currentPosition.accuracy);
     }
 
-    locationMarker.bindPopup(
-        "Tu ubicación actual (precisión aproximada: " + Math.round(currentPosition.accuracy) + " m)"
-    );
-    setNavigationStatus(
-        "Ubicación del dispositivo actualizada (precisión aproximada: " +
-        Math.round(currentPosition.accuracy) +
-        " m). La ruta inicia en Alhuey. Escribe un destino para calcularla."
-    );
+    if (hasAccuracy) {
+        if (!locationAccuracy) {
+            locationAccuracy = L.circle(point, {
+                radius: Math.max(1, accuracy),
+                color: "#087cf0",
+                weight: 1,
+                fillColor: "#159cff",
+                fillOpacity: 0.12
+            }).addTo(navigationMap);
+        } else {
+            locationAccuracy.setLatLng(point).setRadius(Math.max(1, accuracy));
+        }
+    } else if (locationAccuracy) {
+        navigationMap.removeLayer(locationAccuracy);
+        locationAccuracy = null;
+    }
+
+    locationMarker.bindPopup("Tu ubicación actual" +
+        (hasAccuracy ? " (precisión aproximada: " + Math.round(accuracy) + " m)" : ""));
 }
 
 function manejarErrorUbicacion(error) {
@@ -1906,6 +2142,14 @@ function manejarErrorUbicacion(error) {
     if (locationWatchId !== null) {
         navigator.geolocation.clearWatch(locationWatchId);
         locationWatchId = null;
+    }
+    if (bateriaSeguimiento.active) {
+        bateriaSeguimiento.active = false;
+        bateriaSeguimiento.lastPosition = null;
+        guardarEstadoSeguimientoBateria();
+        mostrarEstadoSeguimientoBateria();
+        document.getElementById("batteryRouteStatus").textContent =
+            mensajes[error.code] || "Se perdió la señal GPS. El seguimiento quedó pausado.";
     }
     setNavigationStatus(mensajes[error.code] ||
         "Ocurrió un error al obtener la ubicación del dispositivo. La ruta puede iniciar en Alhuey.");
@@ -1928,8 +2172,11 @@ document.getElementById("navigationForm").addEventListener("submit", async event
         return;
     }
     const requestId = ++routeRequestId;
-    const origin = routeOrigin;
+    const origin = currentPosition || routeOrigin;
     const button = document.getElementById("calculateRouteButton");
+    speechModule.navigationKey = "";
+    speechModule.lastDistance = null;
+    speechModule.spokenMilestones = [];
     button.disabled = true;
     setNavigationStatus("Buscando el destino y calculando la ruta...");
 
@@ -1948,10 +2195,15 @@ document.getElementById("navigationForm").addEventListener("submit", async event
         }
 
         const target = results[0];
+        activeDestination = {
+            latitude: Number(target.lat),
+            longitude: Number(target.lon),
+            displayName: target.display_name
+        };
         const routeUrl = "https://router.project-osrm.org/route/v1/driving/" +
             origin.longitude + "," + origin.latitude + ";" +
             Number(target.lon) + "," + Number(target.lat) +
-            "?overview=full&geometries=geojson&steps=false";
+            "?overview=full&geometries=geojson&steps=true";
         const routeResponse = await fetch(routeUrl);
         if (!routeResponse.ok) {
             throw new Error("El servicio de rutas respondió con HTTP " + routeResponse.status + ".");
@@ -1971,6 +2223,8 @@ document.getElementById("navigationForm").addEventListener("submit", async event
 
         const minutes = Math.round(route.duration / 60);
         const arrival = new Date(Date.now() + route.duration * 1000);
+        routeDistanceMeters = route.distance;
+        routeDurationSeconds = route.duration;
         document.getElementById("routeDistance").textContent =
             route.distance >= 1000
                 ? (route.distance / 1000).toFixed(1) + " km"
@@ -1980,7 +2234,9 @@ document.getElementById("navigationForm").addEventListener("submit", async event
             hour: "2-digit",
             minute: "2-digit"
         });
-        setNavigationStatus("Ruta desde Alhuey hacia " + target.display_name + ". Puedes cambiar el destino y calcular otra.");
+        actualizarResumenBateria();
+        actualizarIndicacionNavegacion(route, true);
+        setNavigationStatus("Ruta desde tu ubicación actual hacia " + target.display_name + ". La ruta se actualizará conforme te desplaces.");
     } catch (error) {
         if (requestId !== routeRequestId) return;
         setNavigationStatus(error instanceof Error
@@ -1991,6 +2247,55 @@ document.getElementById("navigationForm").addEventListener("submit", async event
     }
 });
 
+async function actualizarRutaDesdeGPS() {
+    if (!activeDestination || !currentPosition || typeof L === "undefined") return;
+
+    const requestId = ++routeRequestId;
+    const routeUrl = "https://router.project-osrm.org/route/v1/driving/" +
+        currentPosition.longitude + "," + currentPosition.latitude + ";" +
+        activeDestination.longitude + "," + activeDestination.latitude +
+        "?overview=full&geometries=geojson&steps=true";
+
+    try {
+        const routeResponse = await fetch(routeUrl);
+        if (!routeResponse.ok) {
+            throw new Error("No se pudo actualizar la ruta.");
+        }
+        const routeData = await routeResponse.json();
+        if (requestId !== routeRequestId || routeData.code !== "Ok" ||
+            !routeData.routes || !routeData.routes.length) return;
+
+        const route = routeData.routes[0];
+        if (routeLayer) navigationMap.removeLayer(routeLayer);
+        routeLayer = L.geoJSON(route.geometry, {
+            style: {color: "#13baff", weight: 6, opacity: 0.9}
+        }).addTo(navigationMap);
+
+        routeDistanceMeters = route.distance;
+        routeDurationSeconds = route.duration;
+        const minutes = Math.round(route.duration / 60);
+        const arrival = new Date(Date.now() + route.duration * 1000);
+        document.getElementById("routeDistance").textContent =
+            route.distance >= 1000
+                ? (route.distance / 1000).toFixed(1) + " km"
+                : Math.round(route.distance) + " m";
+        document.getElementById("routeDuration").textContent = minutosRuta(minutes);
+        document.getElementById("routeArrival").textContent = arrival.toLocaleTimeString("es-MX", {
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+        actualizarResumenBateria();
+        actualizarIndicacionNavegacion(route, true);
+        setNavigationStatus("Ruta actualizada desde tu GPS. Destino: " +
+            activeDestination.displayName);
+    } catch (error) {
+        if (requestId !== routeRequestId) return;
+        setNavigationStatus(error instanceof Error
+            ? error.message
+            : "No se pudo actualizar la ruta desde el GPS.");
+    }
+}
+
 function minutosRuta(minutes) {
     if (minutes < 60) return minutes + " min";
     const hours = Math.floor(minutes / 60);
@@ -1998,13 +2303,300 @@ function minutosRuta(minutes) {
     return remainingMinutes ? hours + " h " + remainingMinutes + " min" : hours + " h";
 }
 
+const SPEED_LIMIT_KMH = 30;
+
+const speechModule = {
+    enabled: false,
+    speedAlertActive: false,
+    navigationKey: "",
+    lastDistance: null,
+    spokenMilestones: [],
+    currentInstruction: "",
+    directionPhrase: ""
+};
+
+function setVoiceStatus(message, isError) {
+    const status = document.getElementById("voiceStatus");
+    status.textContent = message;
+    status.classList.toggle("error", Boolean(isError));
+}
+
+function actualizarControlVoz(control, value) {
+    const amount = Number(value);
+    if (control === "volume") {
+        document.getElementById("voiceVolumeValue").textContent = amount + "%";
+    } else {
+        document.getElementById("voiceRateValue").textContent = amount + "%";
+    }
+}
+
+function hablar(text) {
+    if (!speechModule.enabled) return;
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+        setVoiceStatus("Este navegador no es compatible con Texto a Voz.", true);
+        return;
+    }
+
+    const synth = window.speechSynthesis;
+    const utterance = new SpeechSynthesisUtterance(text);
+    const spanishVoice = synth.getVoices().find(voice => /^es([-_]|$)/i.test(voice.lang));
+    utterance.lang = spanishVoice ? spanishVoice.lang : "es-MX";
+    if (spanishVoice) utterance.voice = spanishVoice;
+    utterance.volume = Number(document.getElementById("voiceVolume").value) / 100;
+    utterance.rate = Number(document.getElementById("voiceRate").value) / 100;
+    utterance.onstart = () => setVoiceStatus("Hablando: " + text, false);
+    utterance.onend = () => {
+        if (speechModule.enabled) setVoiceStatus("Voz activada. Alertas e indicaciones disponibles.", false);
+    };
+    utterance.onerror = event => {
+        if (event.error !== "canceled" && event.error !== "interrupted") {
+            setVoiceStatus("No se pudo reproducir la voz. Comprueba la configuración de audio del navegador.", true);
+        }
+    };
+    synth.cancel();
+    synth.speak(utterance);
+}
+
+function alternarVoz() {
+    if (!speechModule.enabled &&
+        (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window))) {
+        setVoiceStatus("Este navegador no es compatible con Texto a Voz.", true);
+        return;
+    }
+
+    speechModule.enabled = !speechModule.enabled;
+    const button = document.getElementById("voiceToggleButton");
+    button.setAttribute("aria-pressed", String(speechModule.enabled));
+    button.textContent = speechModule.enabled ? "Desactivar voz" : "Activar voz";
+
+    if (!speechModule.enabled) {
+        window.speechSynthesis.cancel();
+        setVoiceStatus("Voz desactivada.", false);
+        return;
+    }
+
+    if (speechModule.currentInstruction) {
+        hablar(speechModule.currentInstruction);
+    } else {
+        setVoiceStatus("Voz activada. Alertas e indicaciones disponibles.", false);
+    }
+}
+
+function comprobarAlertaVelocidad(speed) {
+    const warning = document.getElementById("speedAlert");
+    if (speed <= SPEED_LIMIT_KMH) {
+        speechModule.speedAlertActive = false;
+        warning.hidden = true;
+        return;
+    }
+    warning.hidden = false;
+    if (speechModule.speedAlertActive) return;
+
+    speechModule.speedAlertActive = true;
+    hablar("Atención. Has superado los " + SPEED_LIMIT_KMH + " kilómetros por hora. Velocidad actual: " +
+        speed + " kilómetros por hora.");
+}
+
+function formatearDistanciaIndicacion(meters) {
+    if (meters >= 1000) {
+        const kilometers = meters / 1000;
+        return (kilometers >= 10 ? Math.round(kilometers) : kilometers.toFixed(1)) + " kilómetros";
+    }
+    return Math.max(0, Math.round(meters / 10) * 10) + " metros";
+}
+
+function describirManiobra(maneuver) {
+    const type = maneuver && maneuver.type ? maneuver.type : "";
+    const modifier = maneuver && maneuver.modifier ? maneuver.modifier : "";
+    if (type === "arrive") return "llega a tu destino";
+    if (type === "roundabout" || type === "rotary") {
+        return "toma la salida " + (maneuver.exit || "indicada") + " de la rotonda";
+    }
+    if (type === "merge") return "incorpórate a la vía";
+    if (type === "on ramp") return "incorpórate a la vía de acceso";
+    if (type === "off ramp") return "toma la salida";
+    if (type === "fork") return modifier.indexOf("left") !== -1
+        ? "mantente a la izquierda en la bifurcación"
+        : "mantente a la derecha en la bifurcación";
+    if (modifier.indexOf("uturn") !== -1) return "haz un cambio de sentido";
+    if (modifier.indexOf("left") !== -1) return "gira a la izquierda";
+    if (modifier.indexOf("right") !== -1) return "gira a la derecha";
+    return "continúa recto";
+}
+
+function actualizarIndicacionNavegacion(route, announce) {
+    const legs = route && route.legs;
+    const steps = legs && legs[0] && legs[0].steps;
+    if (!steps || !steps.length) {
+        speechModule.currentInstruction = "Sigue la ruta indicada hacia tu destino.";
+        document.getElementById("voiceInstruction").textContent =
+            "Próxima indicación: " + speechModule.currentInstruction;
+        if (announce) hablar(speechModule.currentInstruction);
+        return;
+    }
+
+    const currentStep = steps[0];
+    const nextStep = steps.length > 1 ? steps[1] : currentStep;
+    const maneuver = nextStep.maneuver || currentStep.maneuver;
+    const phrase = describirManiobra(maneuver);
+    const roadName = nextStep.name || currentStep.name;
+    const road = roadName ? " por " + roadName : "";
+    const distance = Math.max(0, Number(currentStep.distance) || 0);
+    const directionKey = [maneuver.type, maneuver.modifier, roadName].join("|");
+    const distanceText = formatearDistanciaIndicacion(distance);
+    const instruction = "En " + distanceText + ", " + phrase + road + ".";
+
+    speechModule.currentInstruction = instruction;
+    document.getElementById("voiceInstruction").textContent = "Próxima indicación: " + instruction;
+
+    if (directionKey !== speechModule.navigationKey) {
+        speechModule.navigationKey = directionKey;
+        speechModule.lastDistance = distance;
+        speechModule.spokenMilestones = [];
+        speechModule.directionPhrase = phrase + road;
+        if (announce) hablar(instruction);
+        return;
+    }
+
+    if (speechModule.lastDistance !== null && distance < speechModule.lastDistance) {
+        [500, 200, 100].some(milestone => {
+            if (speechModule.lastDistance > milestone && distance <= milestone &&
+                speechModule.spokenMilestones.indexOf(milestone) === -1) {
+                speechModule.spokenMilestones.push(milestone);
+                if (announce) {
+                    hablar("En " + milestone + " metros, " + speechModule.directionPhrase + ".");
+                }
+                return true;
+            }
+            return false;
+        });
+    }
+    speechModule.lastDistance = distance;
+}
+
 function cambiarVelocidad(valor) {
     const velocidad = Number(valor);
-    document.getElementById("speedValue").textContent = velocidad;
-    document.getElementById("speedText").textContent = velocidad + " km/h";
+    const velocidadTexto = velocidad === 0 ? "00" : String(velocidad);
+    document.getElementById("speedValue").textContent = velocidadTexto;
+    document.getElementById("speedText").textContent = velocidadTexto + " km/h";
 
-    const grados = -135 + (velocidad / 200) * 270;
+    const velocidadIndicador = Math.min(50, Math.max(0, velocidad));
+    const grados = -135 + (velocidadIndicador / 50) * 270;
     document.getElementById("speedometer").style.setProperty("--speed-angle", grados + "deg");
+    comprobarAlertaVelocidad(velocidad);
+}
+
+function iniciarSeguimientoVelocidad() {
+    if (!navigator.geolocation) {
+        document.getElementById("speedGpsStatus").textContent =
+            "Este navegador no permite obtener la ubicación GPS.";
+        document.getElementById("deviceLocationText").textContent =
+            "Este navegador no ofrece ubicación GPS.";
+        return;
+    }
+    if (!window.isSecureContext) {
+        document.getElementById("speedGpsStatus").textContent =
+            "La velocidad GPS requiere HTTPS o localhost.";
+        document.getElementById("deviceLocationText").textContent =
+            "La ubicación GPS requiere HTTPS o localhost.";
+        return;
+    }
+
+    document.getElementById("speedGpsStatus").textContent =
+        "Solicitando permiso y esperando una señal GPS...";
+    try {
+        speedWatchId = navigator.geolocation.watchPosition(
+            actualizarVelocidadGPS,
+            manejarErrorVelocidadGPS,
+            {enableHighAccuracy: true, maximumAge: 1000, timeout: 15000}
+        );
+    } catch (error) {
+        document.getElementById("speedGpsStatus").textContent = error instanceof Error
+            ? "No se pudo iniciar el GPS: " + error.message
+            : "No se pudo iniciar la medición automática por GPS.";
+        document.getElementById("deviceLocationText").textContent =
+            "No se pudo iniciar la ubicación GPS.";
+    }
+}
+
+function actualizarVelocidadGPS(position) {
+    const coordinates = position.coords;
+    const accuracy = coordinates.accuracy;
+    if (!Number.isFinite(coordinates.latitude) || !Number.isFinite(coordinates.longitude)) {
+        return;
+    }
+
+    currentPosition = {
+        latitude: coordinates.latitude,
+        longitude: coordinates.longitude,
+        accuracy
+    };
+    actualizarUbicacionEnInterfaz(currentPosition);
+
+    if (!Number.isFinite(accuracy) || accuracy > 50) {
+        lastSpeedPosition = null;
+        document.getElementById("speedGpsStatus").textContent = "";
+        return;
+    }
+
+    const current = {
+        latitude: coordinates.latitude,
+        longitude: coordinates.longitude,
+        accuracy,
+        timestamp: position.timestamp
+    };
+    let speedKmh = Number.isFinite(coordinates.speed) && coordinates.speed >= 0
+        ? coordinates.speed * 3.6
+        : null;
+    if (speedKmh === null) {
+        if (!lastSpeedPosition) {
+            lastSpeedPosition = current;
+            cambiarVelocidad(0);
+            document.getElementById("speedGpsStatus").textContent =
+                "GPS conectado. Esperando la siguiente ubicación para calcular el movimiento...";
+            return;
+        }
+
+        const elapsedSeconds = (current.timestamp - lastSpeedPosition.timestamp) / 1000;
+        if (elapsedSeconds <= 0) return;
+
+        const distanceKm = distanciaEntreCoordenadasKm(lastSpeedPosition, current);
+        const noiseFloorMeters = Math.max(2, Math.min(15, accuracy * 0.15));
+        speedKmh = distanceKm * 3600 / elapsedSeconds;
+        if (distanceKm * 1000 <= noiseFloorMeters) speedKmh = 0;
+    }
+
+    if (!Number.isFinite(speedKmh) || speedKmh > 220) {
+        document.getElementById("speedGpsStatus").textContent =
+            "Lectura GPS inválida. Esperando una medición válida.";
+        return;
+    }
+
+    lastSpeedPosition = current;
+    cambiarVelocidad(Math.round(speedKmh));
+    document.getElementById("speedGpsStatus").textContent = "";
+}
+
+function manejarErrorVelocidadGPS(error) {
+    if (error.code === 1 && speedWatchId !== null) {
+        navigator.geolocation.clearWatch(speedWatchId);
+        speedWatchId = null;
+    }
+    lastSpeedPosition = null;
+    document.getElementById("speedValue").textContent = "--";
+    document.getElementById("speedText").textContent = "Esperando GPS";
+    document.getElementById("speedometer").style.setProperty("--speed-angle", "-135deg");
+    comprobarAlertaVelocidad(0);
+
+    const mensajes = {
+        1: "Permiso GPS denegado. Activa la ubicación en la configuración del navegador.",
+        2: "La ubicación GPS no está disponible. Esperando a que se recupere la señal.",
+        3: "La solicitud GPS tardó demasiado. La medición seguirá intentando obtener señal."
+    };
+    document.getElementById("speedGpsStatus").textContent = mensajes[error.code] ||
+        "Ocurrió un error al obtener la velocidad GPS.";
+    document.getElementById("deviceLocationText").textContent =
+        error.code === 1 ? "Permiso de ubicación denegado." : "Esperando ubicación GPS...";
 }
 
 function guardarBateria() {
@@ -2016,15 +2608,209 @@ function guardarBateria() {
         return;
     }
 
-    const nivel = Math.round(valor);
+    if (bateriaSeguimiento.active) {
+        document.getElementById("batteryRouteStatus").textContent =
+            "Pausa el seguimiento GPS antes de cambiar la carga inicial.";
+        return;
+    }
+
+    const nivel = Math.round(valor * 10) / 10;
     input.value = nivel;
+    bateriaSeguimiento.started = false;
+    bateriaSeguimiento.initialPercent = nivel;
+    bateriaSeguimiento.distanceKm = 0;
+    bateriaSeguimiento.lastPosition = null;
     safeStorage.setItem("autodashBateria", nivel);
+    guardarEstadoSeguimientoBateria();
     actualizarBateria(nivel);
+    mostrarEstadoSeguimientoBateria();
+    document.getElementById("batteryRouteStatus").textContent =
+        "Carga inicial guardada. Inicia el seguimiento para medir la descarga por GPS.";
 }
 
 function actualizarBateria(nivel) {
-    document.getElementById("batteryPercent").textContent = nivel + "%";
-    document.getElementById("batteryFill").style.width = nivel + "%";
+    const porcentaje = Math.max(0, Math.min(100, Number(nivel) || 0));
+    document.getElementById("batteryPercent").textContent = porcentaje.toFixed(1) + "%";
+    document.getElementById("batteryFill").style.width = porcentaje + "%";
+    actualizarResumenBateria();
+}
+
+function guardarEstadoSeguimientoBateria() {
+    safeStorage.setItem("autodashSeguimientoBateria", JSON.stringify({
+        started: bateriaSeguimiento.started,
+        active: bateriaSeguimiento.active,
+        initialPercent: bateriaSeguimiento.initialPercent,
+        distanceKm: bateriaSeguimiento.distanceKm
+    }));
+}
+
+function mostrarEstadoSeguimientoBateria() {
+    const boton = document.getElementById("batteryTrackingButton");
+    const guardar = document.getElementById("batterySaveButton");
+    const input = document.getElementById("batteryInput");
+    boton.textContent = bateriaSeguimiento.active
+        ? "Pausar seguimiento"
+        : bateriaSeguimiento.started
+            ? "Reanudar seguimiento"
+            : "Iniciar descarga por GPS";
+    guardar.disabled = bateriaSeguimiento.active;
+    input.disabled = bateriaSeguimiento.active;
+    document.getElementById("batteryTrackedDistance").textContent =
+        bateriaSeguimiento.distanceKm.toFixed(1) + " km";
+    actualizarResumenBateria();
+}
+
+function alternarSeguimientoBateria() {
+    if (bateriaSeguimiento.active) {
+        bateriaSeguimiento.active = false;
+        bateriaSeguimiento.lastPosition = null;
+        guardarEstadoSeguimientoBateria();
+        mostrarEstadoSeguimientoBateria();
+        document.getElementById("batteryRouteStatus").textContent =
+            "Seguimiento pausado. El recorrido acumulado se conserva.";
+        return;
+    }
+
+    if (!navigator.geolocation) {
+        document.getElementById("batteryRouteStatus").textContent =
+            "Este navegador no ofrece geolocalización; no se puede medir el recorrido.";
+        return;
+    }
+    if (!window.isSecureContext) {
+        document.getElementById("batteryRouteStatus").textContent =
+            "El GPS requiere HTTPS o localhost. Abre AutoDash desde una conexión segura.";
+        return;
+    }
+
+    if (!bateriaSeguimiento.started) {
+        const nivel = Number(document.getElementById("batteryInput").value);
+        if (!Number.isFinite(nivel) || nivel < 0 || nivel > 100) {
+            document.getElementById("batteryRouteStatus").textContent =
+                "Ingresa una carga entre 0 y 100 antes de iniciar el seguimiento.";
+            return;
+        }
+        bateriaSeguimiento.initialPercent = nivel;
+        bateriaSeguimiento.distanceKm = 0;
+        bateriaSeguimiento.started = true;
+        document.getElementById("batteryInput").value = nivel.toFixed(1);
+        safeStorage.setItem("autodashBateria", nivel.toFixed(1));
+    }
+
+    bateriaSeguimiento.active = true;
+    bateriaSeguimiento.lastPosition = null;
+    actualizarBateria(Math.max(0, bateriaSeguimiento.initialPercent -
+        bateriaSeguimiento.distanceKm * consumoBateriaKwhPor100Km / capacidadBateriaKwh));
+    try {
+        if (locationWatchId === null) {
+            locationWatchId = navigator.geolocation.watchPosition(
+                actualizarUbicacion,
+                manejarErrorUbicacion,
+                {enableHighAccuracy: true, maximumAge: 5000, timeout: 15000}
+            );
+        }
+    } catch (error) {
+        bateriaSeguimiento.active = false;
+        guardarEstadoSeguimientoBateria();
+        mostrarEstadoSeguimientoBateria();
+        document.getElementById("batteryRouteStatus").textContent =
+            error instanceof Error
+                ? "No se pudo iniciar el GPS: " + error.message
+                : "No se pudo iniciar el GPS.";
+        return;
+    }
+
+    guardarEstadoSeguimientoBateria();
+    mostrarEstadoSeguimientoBateria();
+    document.getElementById("batteryRouteStatus").textContent =
+        "Seguimiento iniciado. Esperando una ubicación GPS precisa...";
+}
+
+function distanciaEntreCoordenadasKm(origen, destino) {
+    const radioTierraKm = 6371;
+    const radianes = grados => grados * Math.PI / 180;
+    const diferenciaLatitud = radianes(destino.latitude - origen.latitude);
+    const diferenciaLongitud = radianes(destino.longitude - origen.longitude);
+    const valorA = Math.sin(diferenciaLatitud / 2) ** 2 +
+        Math.cos(radianes(origen.latitude)) * Math.cos(radianes(destino.latitude)) *
+        Math.sin(diferenciaLongitud / 2) ** 2;
+    const a = Math.max(0, Math.min(1, valorA));
+    return radioTierraKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function actualizarDistanciaBateria(ubicacion, timestamp) {
+    if (!bateriaSeguimiento.active) return;
+    if (!Number.isFinite(ubicacion.accuracy) || ubicacion.accuracy > 100) {
+        document.getElementById("batteryRouteStatus").textContent =
+            "Señal GPS poco precisa; esperando para no descontar kilómetros incorrectos.";
+        return;
+    }
+
+    const posicionActual = {
+        latitude: ubicacion.latitude,
+        longitude: ubicacion.longitude,
+        accuracy: ubicacion.accuracy,
+        timestamp
+    };
+    if (!bateriaSeguimiento.lastPosition) {
+        bateriaSeguimiento.lastPosition = posicionActual;
+        document.getElementById("batteryRouteStatus").textContent =
+            "GPS conectado. El recorrido comenzará a contar al avanzar.";
+        return;
+    }
+
+    const posicionAnterior = bateriaSeguimiento.lastPosition;
+    const distanciaKm = distanciaEntreCoordenadasKm(posicionAnterior, posicionActual);
+    const segundos = (posicionActual.timestamp - posicionAnterior.timestamp) / 1000;
+    const velocidadKmH = segundos > 0 ? distanciaKm * 3600 / segundos : Infinity;
+    bateriaSeguimiento.lastPosition = posicionActual;
+
+    const umbralKm = Math.max(0.005, Math.min(ubicacion.accuracy, 50) * 0.00035);
+    if (distanciaKm < umbralKm || velocidadKmH > 220) return;
+
+    bateriaSeguimiento.distanceKm += distanciaKm;
+    const descargaPorKm = consumoBateriaKwhPor100Km / capacidadBateriaKwh;
+    const nivelActual = Math.max(0,
+        bateriaSeguimiento.initialPercent - bateriaSeguimiento.distanceKm * descargaPorKm);
+    document.getElementById("batteryInput").value = nivelActual.toFixed(1);
+    safeStorage.setItem("autodashBateria", nivelActual.toFixed(1));
+    guardarEstadoSeguimientoBateria();
+    actualizarBateria(nivelActual);
+    document.getElementById("batteryTrackedDistance").textContent =
+        bateriaSeguimiento.distanceKm.toFixed(1) + " km";
+    document.getElementById("batteryRouteStatus").textContent =
+        "GPS activo. Recorrido " + bateriaSeguimiento.distanceKm.toFixed(1) +
+        " km; carga estimada " + nivelActual.toFixed(1) + "%.";
+}
+
+function actualizarResumenBateria() {
+    const nivel = Number(document.getElementById("batteryInput").value);
+    const autonomia = (capacidadBateriaKwh * (Number.isFinite(nivel) ? nivel : 0) / 100 /
+        consumoBateriaKwhPor100Km) * 100;
+    document.getElementById("batteryRange").textContent =
+        Math.round(autonomia) + " km";
+
+    if (routeDistanceMeters === null || routeDurationSeconds === null) {
+        document.getElementById("batteryRouteTime").textContent = "--";
+        document.getElementById("batteryRouteNeed").textContent = "--";
+        return;
+    }
+
+    const distanciaKm = routeDistanceMeters / 1000;
+    const energiaNecesaria = distanciaKm * consumoBateriaKwhPor100Km / 100;
+    const porcentajeNecesario = capacidadBateriaKwh > 0
+        ? (energiaNecesaria / capacidadBateriaKwh) * 100
+        : 0;
+    document.getElementById("batteryRouteTime").textContent =
+        minutosRuta(Math.round(routeDurationSeconds / 60));
+    document.getElementById("batteryRouteNeed").textContent =
+        porcentajeNecesario.toFixed(1) + "%";
+
+    const estado = document.getElementById("batteryRouteStatus");
+    const bateriaDisponible = Number.isFinite(nivel) ? nivel : 0;
+    const estadoRuta = bateriaDisponible >= porcentajeNecesario
+        ? "La batería actual es suficiente para llegar al destino."
+        : "Batería insuficiente: conviene cargar antes del recorrido.";
+    if (!bateriaSeguimiento.active) estado.textContent = estadoRuta;
 }
 
 const bateriaGuardada = safeStorage.getItem("autodashBateria");
@@ -2033,15 +2819,34 @@ if (bateriaGuardada !== null) {
     actualizarBateria(Number(bateriaGuardada));
 }
 
-const registrosIniciales = [
-    {fecha:"20/09/2026", consumo:16.8, distancia:20},
-    {fecha:"19/09/2026", consumo:18.2, distancia:18},
-    {fecha:"18/09/2026", consumo:14.6, distancia:22},
-    {fecha:"17/09/2026", consumo:17.3, distancia:20},
-    {fecha:"16/09/2026", consumo:15.7, distancia:19},
-    {fecha:"15/09/2026", consumo:19.5, distancia:21},
-    {fecha:"14/09/2026", consumo:16.8, distancia:20}
-];
+try {
+    const seguimientoGuardado = JSON.parse(safeStorage.getItem("autodashSeguimientoBateria"));
+    if (seguimientoGuardado &&
+        typeof seguimientoGuardado.started === "boolean" &&
+        Number.isFinite(seguimientoGuardado.initialPercent) &&
+        seguimientoGuardado.initialPercent >= 0 &&
+        seguimientoGuardado.initialPercent <= 100 &&
+        Number.isFinite(seguimientoGuardado.distanceKm) &&
+        seguimientoGuardado.distanceKm >= 0) {
+        bateriaSeguimiento.started = seguimientoGuardado.started;
+        bateriaSeguimiento.initialPercent = seguimientoGuardado.initialPercent;
+        bateriaSeguimiento.distanceKm = seguimientoGuardado.distanceKm;
+        if (bateriaSeguimiento.started) {
+            const nivelActual = Math.max(0, bateriaSeguimiento.initialPercent -
+                bateriaSeguimiento.distanceKm * consumoBateriaKwhPor100Km / capacidadBateriaKwh);
+            document.getElementById("batteryInput").value = nivelActual.toFixed(1);
+            safeStorage.setItem("autodashBateria", nivelActual.toFixed(1));
+            actualizarBateria(nivelActual);
+        }
+    }
+} catch (error) {
+    console.warn("No se pudo leer el seguimiento de batería guardado:", error);
+}
+mostrarEstadoSeguimientoBateria();
+if (bateriaSeguimiento.started) {
+    document.getElementById("batteryRouteStatus").textContent =
+        "Seguimiento pausado al salir de la página. Reanúdalo para continuar con GPS.";
+}
 
 function obtenerRegistros() {
     try {
@@ -2060,8 +2865,8 @@ function obtenerRegistros() {
         console.warn("No se pudieron leer los registros guardados.");
     }
 
-    safeStorage.setItem("autodashRegistros", JSON.stringify(registrosIniciales));
-    return [...registrosIniciales];
+    safeStorage.setItem("autodashRegistros", JSON.stringify([]));
+    return [];
 }
 
 let registros = obtenerRegistros();
@@ -2082,7 +2887,8 @@ function actualizarResumen() {
     const energia = registros.reduce((s, r) => s + r.consumo * r.distancia / 100, 0);
     document.getElementById("energia").textContent = energia.toFixed(1) + " kWh";
 
-    document.getElementById("kmViaje").textContent = (registros.length ? registros[0].distancia : 20) + " km";
+    document.getElementById("kmViaje").textContent =
+        (registros.length ? registros[0].distancia : 0).toFixed(1) + " km";
 }
 
 function dibujarGrafica() {
@@ -2093,6 +2899,8 @@ function dibujarGrafica() {
 
     if (!datos.length) {
         svg.innerHTML = '<text x="20" y="100">Sin registros disponibles</text>';
+        actualizarTabla();
+        actualizarResumen();
         return;
     }
 
@@ -2222,9 +3030,39 @@ function mostrarHistorialCompleto() {
     `;
 }
 
+function reiniciarConsumo() {
+    const confirmado = window.confirm(
+        "Se borrarán el historial de consumo y los kilómetros registrados, y sus totales volverán a cero. ¿Continuar?"
+    );
+    if (!confirmado) return;
+
+    registros = [];
+    guardarRegistros();
+    kilometraje = 0;
+    safeStorage.setItem("autodashKm", 0);
+    document.getElementById("viajeInput").value = 0;
+    document.getElementById("rutaMensaje").textContent = "Consumo e historial reiniciados a cero.";
+
+    bateriaSeguimiento.active = false;
+    bateriaSeguimiento.started = false;
+    bateriaSeguimiento.distanceKm = 0;
+    bateriaSeguimiento.initialPercent = Number(document.getElementById("batteryInput").value) || 0;
+    bateriaSeguimiento.lastPosition = null;
+    guardarEstadoSeguimientoBateria();
+    mostrarEstadoSeguimientoBateria();
+    document.getElementById("batteryRouteStatus").textContent =
+        "Seguimiento de consumo reiniciado. Se conservó el nivel de carga actual.";
+
+    actualizarKilometraje();
+    dibujarGrafica();
+    if (document.getElementById("historial").classList.contains("active")) {
+        mostrarHistorialCompleto();
+    }
+}
+
 function obtenerKilometraje() {
     const guardado = Number(safeStorage.getItem("autodashKm"));
-    return Number.isFinite(guardado) && guardado >= 0 ? guardado : 20000;
+    return Number.isFinite(guardado) && guardado >= 0 ? guardado : 0;
 }
 
 let kilometraje = obtenerKilometraje();
@@ -2362,6 +3200,8 @@ async function cargarClima() {
 
 function guardarConfiguracion() {
     const nombre = document.getElementById("nombreAuto").value.trim();
+    const volumen = document.getElementById("voiceVolume").value;
+    const velocidad = document.getElementById("voiceRate").value;
 
     if (!nombre) {
         alert("Escribe el nombre del vehículo.");
@@ -2369,6 +3209,9 @@ function guardarConfiguracion() {
     }
 
     safeStorage.setItem("autodashNombre", nombre);
+    safeStorage.setItem("autodashVoiceVolume", volumen);
+    safeStorage.setItem("autodashVoiceRate", velocidad);
+    safeStorage.setItem("autodashVoiceEnabled", String(speechModule.enabled));
     document.getElementById("configMensaje").textContent = "Configuración guardada: " + nombre;
 }
 
@@ -2387,6 +3230,26 @@ if (nombreGuardado) {
     document.getElementById("nombreAuto").value = nombreGuardado;
 }
 
+const volumenGuardado = Number(safeStorage.getItem("autodashVoiceVolume"));
+if (volumenGuardado >= 0 && volumenGuardado <= 100) {
+    document.getElementById("voiceVolume").value = String(volumenGuardado);
+    actualizarControlVoz("volume", volumenGuardado);
+}
+
+const velocidadGuardada = Number(safeStorage.getItem("autodashVoiceRate"));
+if (velocidadGuardada >= 70 && velocidadGuardada <= 150) {
+    document.getElementById("voiceRate").value = String(velocidadGuardada);
+    actualizarControlVoz("rate", velocidadGuardada);
+}
+
+if (safeStorage.getItem("autodashVoiceEnabled") === "true") {
+    speechModule.enabled = true;
+    const voiceToggleButton = document.getElementById("voiceToggleButton");
+    voiceToggleButton.setAttribute("aria-pressed", "true");
+    voiceToggleButton.textContent = "Desactivar voz";
+    setVoiceStatus("Voz activada. Alertas e indicaciones disponibles.", false);
+}
+
 const ciudadClimaGuardada = safeStorage.getItem("autodashCiudadClima");
 if (ciudadClimaGuardada) {
     document.getElementById("weatherCity").value = ciudadClimaGuardada;
@@ -2396,6 +3259,7 @@ actualizarKilometraje();
 dibujarGrafica();
 cargarClima();
 initializeMultimedia();
+iniciarSeguimientoVelocidad();
 </script>
 
 </body>
