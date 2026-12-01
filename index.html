@@ -919,24 +919,24 @@ button.action:hover {
     font-size: 19px;
 }
 
-.speed-simulator {
+.gps-speed-display {
     margin-top: 16px;
 }
 
-.simulator-speed {
+.gps-speed-value {
     display: flex;
     align-items: baseline;
     gap: 8px;
     margin: 8px 0;
 }
 
-.simulator-speed strong {
+.gps-speed-value strong {
     color: #27baff;
     font-size: 30px;
     font-variant-numeric: tabular-nums;
 }
 
-.simulator-note {
+.gps-speed-note {
     margin-top: 12px;
     color: #a9cfff;
     line-height: 1.6;
@@ -1468,7 +1468,7 @@ button.action:hover {
 
         <section class="panel multimedia-panel" aria-labelledby="videoHeading">
             <h2 id="videoHeading">▣ Reproductor de video</h2>
-            <p class="media-description">Selecciona un video local. Su audio integrado se reproduce automáticamente y cualquier pista aparte cargada se sincroniza al iniciar. La reproducción se bloquea con el simulador de velocidad.</p>
+            <p class="media-description">Selecciona un video local. Su audio integrado se reproduce automáticamente y cualquier pista aparte cargada se sincroniza al iniciar. La reproducción se controla con la velocidad detectada por GPS.</p>
             <label for="videoFile" class="media-description">Archivo de video</label>
             <input class="media-file-input" type="file" id="videoFile" accept="video/*">
             <p class="media-track-name" id="videoFileName" aria-live="polite">Ningún archivo seleccionado</p>
@@ -1477,7 +1477,7 @@ button.action:hover {
                        aria-label="Reproductor de video"></video>
                 <div class="media-video-lock" id="videoLockOverlay" hidden role="alert">
                     <strong>Reproducción pausada por seguridad</strong>
-                    <span>Detén el vehículo a 1 km/h o menos para desbloquear el video.</span>
+                    <span>El video se habilita cuando la velocidad baja a 5 km/h o menos.</span>
                 </div>
             </div>
             <div class="media-control-row" style="margin-top:14px">
@@ -1506,22 +1506,18 @@ button.action:hover {
         </p>
     </section>
 
-    <section class="panel speed-simulator" aria-labelledby="simulatorHeading">
-        <h2 id="simulatorHeading">◉ Simulador de velocidad</h2>
-        <p class="media-description">Prueba manualmente cómo responde el bloqueo de video.</p>
-        <label for="multimediaSpeedRange">Velocidad simulada</label>
-        <div class="simulator-speed">
-            <strong id="multimediaSpeedValue">0</strong>
+    <section class="panel gps-speed-display" aria-labelledby="gpsSpeedHeading">
+        <h2 id="gpsSpeedHeading">◉ Velocidad detectada por GPS</h2>
+        <p class="media-description">La velocidad se actualiza automáticamente con las lecturas GPS del dispositivo.</p>
+        <div class="gps-speed-value" aria-live="polite">
+            <strong id="multimediaSpeedValue">--</strong>
             <span>km/h</span>
         </div>
-        <input type="range" id="multimediaSpeedRange" min="0" max="120" step="1" value="0"
-               aria-label="Simular velocidad del vehículo">
         <p class="media-status" id="videoSafetyStatus" role="status" aria-live="assertive">
-            Video desbloqueado. El simulador está detenido.
+            Esperando una lectura GPS válida. Video bloqueado.
         </p>
-        <p class="simulator-note">
-            Umbral de demostración: el video se pausa al superar 5 km/h y solo se desbloquea al bajar a 1 km/h o menos.
-            Este simulador manual no detecta el movimiento real y no es un sistema de seguridad; no uses la pantalla mientras conduces.
+        <p class="gps-speed-note">
+            El botón de reproducción se habilita entre 0 y 5 km/h. Si el GPS detecta más de 5 km/h mientras se reproduce, el video se pausa y aparece una alerta. La señal GPS puede retrasarse o fallar y no es un sistema de seguridad certificado; no uses la pantalla mientras conduces.
         </p>
     </section>
 </section>
@@ -1610,12 +1606,12 @@ function mostrarPagina(id, boton) {
 
 const mediaSafety = {
     lockThreshold: 5,
-    unlockThreshold: 1,
+    unlockThreshold: 5,
     audioUrl: null,
     videoUrl: null,
     hasAudio: false,
     hasVideo: false,
-    videoLocked: false
+    videoLocked: true
 };
 
 const voiceRecording = {
@@ -1733,7 +1729,7 @@ function loadMediaFile(input, player, mediaType) {
     } else {
         updateVideoControls();
         if (mediaSafety.videoLocked) {
-            setMediaStatus("videoStatus", "Archivo cargado, pero la reproducción está bloqueada por la velocidad simulada.", false);
+            setMediaStatus("videoStatus", "Archivo cargado, pero el video espera una lectura válida de velocidad GPS.", false);
         }
     }
 }
@@ -1761,20 +1757,36 @@ function playMedia(player, mediaType) {
     }
 }
 
-function updateMultimediaSpeed() {
-    const speed = Number(document.getElementById("multimediaSpeedRange").value);
-    document.getElementById("multimediaSpeedValue").textContent = String(speed);
-
-    if (!mediaSafety.videoLocked && speed > mediaSafety.lockThreshold) {
-        mediaSafety.videoLocked = true;
-        const video = document.getElementById("videoPlayer");
-        video.pause();
-        updateVideoControls();
-        setMediaStatus("videoSafetyStatus",
-            "Video bloqueado: velocidad superior a " + mediaSafety.lockThreshold + " km/h. Detén el vehículo para desbloquearlo.", true);
+function updateMultimediaSpeed(speed) {
+    const speedValue = document.getElementById("multimediaSpeedValue");
+    if (!Number.isFinite(speed) || speed < 0) {
+        speedValue.textContent = "--";
+        if (!mediaSafety.videoLocked) {
+            mediaSafety.videoLocked = true;
+            document.getElementById("videoPlayer").pause();
+            updateVideoControls();
+        }
+        setMediaStatus("videoSafetyStatus", "Sin velocidad GPS válida. Video bloqueado.", true);
         setMediaStatus("videoStatus", mediaSafety.hasVideo
-            ? "La reproducción de video se pausó por el simulador de velocidad."
-            : "La reproducción de video quedará bloqueada hasta que el vehículo esté detenido.", false);
+            ? "Video pausado hasta recibir una lectura GPS válida."
+            : "El video requiere una lectura GPS válida para habilitarse.", false);
+        return;
+    }
+
+    const displayedSpeed = Math.round(speed);
+    speedValue.textContent = String(displayedSpeed);
+
+    if (speed > mediaSafety.lockThreshold) {
+        if (!mediaSafety.videoLocked) {
+            mediaSafety.videoLocked = true;
+            document.getElementById("videoPlayer").pause();
+            updateVideoControls();
+        }
+        setMediaStatus("videoSafetyStatus",
+            "¡ALERTA! El GPS detecta más de " + mediaSafety.lockThreshold + " km/h. Video pausado.", true);
+        setMediaStatus("videoStatus", mediaSafety.hasVideo
+            ? "La reproducción de video se pausó por superar " + mediaSafety.lockThreshold + " km/h."
+            : "El video requiere una velocidad de " + mediaSafety.unlockThreshold + " km/h o menos para reproducirse.", false);
         return;
     }
 
@@ -1782,15 +1794,15 @@ function updateMultimediaSpeed() {
         mediaSafety.videoLocked = false;
         updateVideoControls();
         setMediaStatus("videoSafetyStatus",
-            "Video desbloqueado: velocidad de " + mediaSafety.unlockThreshold + " km/h o menos.", false);
+            "Velocidad: " + displayedSpeed + " km/h. Video habilitado.", false);
         return;
     }
 
     if (mediaSafety.videoLocked) {
         setMediaStatus("videoSafetyStatus",
-            "Video bloqueado. La velocidad debe bajar a " + mediaSafety.unlockThreshold + " km/h o menos para desbloquearlo.", true);
+            "Video bloqueado. La velocidad debe bajar a " + mediaSafety.unlockThreshold + " km/h o menos.", true);
     } else {
-        setMediaStatus("videoSafetyStatus", "Video desbloqueado. El simulador está por debajo del umbral.", false);
+        setMediaStatus("videoSafetyStatus", "Velocidad: " + displayedSpeed + " km/h. Video habilitado.", false);
     }
 }
 
@@ -2023,7 +2035,6 @@ function initializeMultimedia() {
         setMediaStatus("videoStatus", "Reproducción finalizada.", false);
     });
     video.addEventListener("error", () => reportMediaError(video, "video"));
-    document.getElementById("multimediaSpeedRange").addEventListener("input", updateMultimediaSpeed);
     document.getElementById("voiceRecordButton").addEventListener("click", startVoiceRecording);
     document.getElementById("voiceStopButton").addEventListener("click", () => {
         if (voiceRecording.recorder && voiceRecording.recorder.state === "recording") {
@@ -2034,12 +2045,15 @@ function initializeMultimedia() {
 
     updateAudioControls();
     updateVideoControls();
-    updateMultimediaSpeed();
+    updateMultimediaSpeed(null);
     window.addEventListener("beforeunload", () => {
         if (mediaSafety.audioUrl) URL.revokeObjectURL(mediaSafety.audioUrl);
         if (mediaSafety.videoUrl) URL.revokeObjectURL(mediaSafety.videoUrl);
         if (speedWatchId !== null && navigator.geolocation) {
             navigator.geolocation.clearWatch(speedWatchId);
+        }
+        if (speedProbeTimer !== null) {
+            window.clearTimeout(speedProbeTimer);
         }
         stopVoiceStream();
         if (voiceRecording.url) URL.revokeObjectURL(voiceRecording.url);
@@ -2059,6 +2073,7 @@ let routeDistanceMeters = null;
 let routeDurationSeconds = null;
 let routeUpdateTimer = null;
 let speedWatchId = null;
+let speedProbeTimer = null;
 let lastSpeedPosition = null;
 const capacidadBateriaKwh = 60;
 const consumoBateriaKwhPor100Km = 16.8;
@@ -2549,14 +2564,16 @@ function actualizarIndicacionNavegacion(route, announce) {
 
 function cambiarVelocidad(valor) {
     const velocidad = Number(valor);
-    const velocidadTexto = velocidad === 0 ? "00" : String(velocidad);
+    const velocidadMostrada = Math.round(velocidad);
+    const velocidadTexto = velocidadMostrada === 0 ? "00" : String(velocidadMostrada);
     document.getElementById("speedValue").textContent = velocidadTexto;
     document.getElementById("speedText").textContent = velocidadTexto + " km/h";
 
     const velocidadIndicador = Math.min(50, Math.max(0, velocidad));
     const grados = -135 + (velocidadIndicador / 50) * 270;
     document.getElementById("speedometer").style.setProperty("--speed-angle", grados + "deg");
-    comprobarAlertaVelocidad(velocidad);
+    comprobarAlertaVelocidad(velocidadMostrada);
+    updateMultimediaSpeed(velocidad);
 }
 
 function iniciarSeguimientoVelocidad() {
@@ -2592,10 +2609,33 @@ function iniciarSeguimientoVelocidad() {
     }
 }
 
+function programarLecturaVelocidadGPS() {
+    if (speedProbeTimer !== null || !navigator.geolocation || speedWatchId === null) return;
+
+    speedProbeTimer = window.setTimeout(() => {
+        speedProbeTimer = null;
+        if (speedWatchId === null) return;
+        navigator.geolocation.getCurrentPosition(
+            actualizarVelocidadGPS,
+            error => {
+                manejarErrorVelocidadGPS(error);
+                if (error.code !== 1) programarLecturaVelocidadGPS();
+            },
+            {enableHighAccuracy: true, maximumAge: 0, timeout: 15000}
+        );
+    }, 3000);
+}
+
 function actualizarVelocidadGPS(position) {
+    if (speedProbeTimer !== null) {
+        window.clearTimeout(speedProbeTimer);
+        speedProbeTimer = null;
+    }
+
     const coordinates = position.coords;
     const accuracy = coordinates.accuracy;
     if (!Number.isFinite(coordinates.latitude) || !Number.isFinite(coordinates.longitude)) {
+        updateMultimediaSpeed(null);
         return;
     }
 
@@ -2605,12 +2645,6 @@ function actualizarVelocidadGPS(position) {
         accuracy
     };
     actualizarUbicacionEnInterfaz(currentPosition);
-
-    if (!Number.isFinite(accuracy) || accuracy > 50) {
-        lastSpeedPosition = null;
-        document.getElementById("speedGpsStatus").textContent = "";
-        return;
-    }
 
     const current = {
         latitude: coordinates.latitude,
@@ -2622,16 +2656,27 @@ function actualizarVelocidadGPS(position) {
         ? coordinates.speed * 3.6
         : null;
     if (speedKmh === null) {
+        if (!Number.isFinite(accuracy) || accuracy > 50) {
+            lastSpeedPosition = null;
+            document.getElementById("speedGpsStatus").textContent =
+                "Señal GPS imprecisa. Esperando una lectura válida de velocidad.";
+            updateMultimediaSpeed(null);
+            return;
+        }
+
         if (!lastSpeedPosition) {
             lastSpeedPosition = current;
-            cambiarVelocidad(0);
+            programarLecturaVelocidadGPS();
             document.getElementById("speedGpsStatus").textContent =
                 "GPS conectado. Esperando la siguiente ubicación para calcular el movimiento...";
             return;
         }
 
         const elapsedSeconds = (current.timestamp - lastSpeedPosition.timestamp) / 1000;
-        if (elapsedSeconds <= 0) return;
+        if (elapsedSeconds <= 0) {
+            programarLecturaVelocidadGPS();
+            return;
+        }
 
         const distanceKm = distanciaEntreCoordenadasKm(lastSpeedPosition, current);
         const noiseFloorMeters = Math.max(2, Math.min(15, accuracy * 0.15));
@@ -2642,11 +2687,12 @@ function actualizarVelocidadGPS(position) {
     if (!Number.isFinite(speedKmh) || speedKmh > 220) {
         document.getElementById("speedGpsStatus").textContent =
             "Lectura GPS inválida. Esperando una medición válida.";
+        updateMultimediaSpeed(null);
         return;
     }
 
     lastSpeedPosition = current;
-    cambiarVelocidad(Math.round(speedKmh));
+    cambiarVelocidad(speedKmh);
     document.getElementById("speedGpsStatus").textContent = "";
 }
 
@@ -2660,6 +2706,7 @@ function manejarErrorVelocidadGPS(error) {
     document.getElementById("speedText").textContent = "Esperando GPS";
     document.getElementById("speedometer").style.setProperty("--speed-angle", "-135deg");
     comprobarAlertaVelocidad(0);
+    updateMultimediaSpeed(null);
 
     const mensajes = {
         1: "Permiso GPS denegado. Activa la ubicación en la configuración del navegador.",
